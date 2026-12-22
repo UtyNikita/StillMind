@@ -1,0 +1,101 @@
+package com.stillmind.app.data.prefs
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.stillmind.app.domain.FilterSettings
+import com.stillmind.app.domain.ReminderSettings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.settingsDataStore by preferencesDataStore(name = "stillmind_settings")
+
+class SettingsStore(private val context: Context) {
+    private val filterEnabled = booleanPreferencesKey("filter_enabled")
+    private val scheduleEnabled = booleanPreferencesKey("schedule_enabled")
+    private val startMinutes = intPreferencesKey("schedule_start_minutes")
+    private val endMinutes = intPreferencesKey("schedule_end_minutes")
+    private val noisyPackages = stringSetPreferencesKey("noisy_packages")
+
+    private val remindersEnabled = booleanPreferencesKey("reminders_enabled")
+    private val morningHour = intPreferencesKey("morning_hour")
+    private val morningMinute = intPreferencesKey("morning_minute")
+    private val eveningHour = intPreferencesKey("evening_hour")
+    private val eveningMinute = intPreferencesKey("evening_minute")
+    private val digestHour = intPreferencesKey("digest_hour")
+    private val digestMinute = intPreferencesKey("digest_minute")
+
+    val filterSettings: Flow<FilterSettings> = context.settingsDataStore.data.map { prefs ->
+        FilterSettings(
+            enabled = prefs[filterEnabled] ?: false,
+            scheduleEnabled = prefs[scheduleEnabled] ?: false,
+            startMinutes = prefs[startMinutes] ?: (9 * 60),
+            endMinutes = prefs[endMinutes] ?: (18 * 60),
+            noisyPackages = prefs[noisyPackages] ?: emptySet(),
+        )
+    }
+
+    val reminderSettings: Flow<ReminderSettings> = context.settingsDataStore.data.map { prefs ->
+        ReminderSettings(
+            enabled = prefs[remindersEnabled] ?: true,
+            morningHour = prefs[morningHour] ?: 8,
+            morningMinute = prefs[morningMinute] ?: 30,
+            eveningHour = prefs[eveningHour] ?: 21,
+            eveningMinute = prefs[eveningMinute] ?: 0,
+            digestHour = prefs[digestHour] ?: 20,
+            digestMinute = prefs[digestMinute] ?: 0,
+        )
+    }
+
+    suspend fun currentFilter(): FilterSettings = filterSettings.first()
+
+    suspend fun currentReminders(): ReminderSettings = reminderSettings.first()
+
+    suspend fun setFilterEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[filterEnabled] = enabled }
+    }
+
+    suspend fun setScheduleEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[scheduleEnabled] = enabled }
+    }
+
+    suspend fun setSchedule(start: Int, end: Int) {
+        context.settingsDataStore.edit {
+            it[startMinutes] = start
+            it[endMinutes] = end
+        }
+    }
+
+    suspend fun setNoisyPackages(packages: Set<String>) {
+        context.settingsDataStore.edit { it[noisyPackages] = packages }
+    }
+
+    suspend fun setRemindersEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[remindersEnabled] = enabled }
+    }
+
+    suspend fun setMorningTime(hour: Int, minute: Int) {
+        context.settingsDataStore.edit {
+            it[morningHour] = hour
+            it[morningMinute] = minute
+        }
+    }
+
+    suspend fun setEveningTime(hour: Int, minute: Int) {
+        context.settingsDataStore.edit {
+            it[eveningHour] = hour
+            it[eveningMinute] = minute
+        }
+    }
+
+    suspend fun setDigestTime(hour: Int, minute: Int) {
+        context.settingsDataStore.edit {
+            it[digestHour] = hour
+            it[digestMinute] = minute
+        }
+    }
+}

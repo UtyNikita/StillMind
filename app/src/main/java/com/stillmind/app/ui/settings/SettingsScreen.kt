@@ -1,0 +1,224 @@
+package com.stillmind.app.ui.settings
+
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stillmind.app.R
+import com.stillmind.app.ui.components.QuietCard
+import com.stillmind.app.ui.components.ScreenHeader
+import com.stillmind.app.ui.components.TimeRow
+import com.stillmind.app.ui.notifications.TimePickerDialog
+
+@Composable
+fun SettingsScreen(viewModel: SettingsViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var editing by remember { mutableStateOf<String?>(null) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { viewModel.refreshPermissions() }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshPermissions()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ScreenHeader(
+            title = stringResource(R.string.settings_title),
+            subtitle = stringResource(R.string.settings_subtitle),
+        )
+        QuietCard {
+            Text(stringResource(R.string.settings_api_section), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.settings_model, state.model),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            if (!state.hasApiKey) {
+                Text(
+                    stringResource(R.string.settings_demo_mode),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+            OutlinedTextField(
+                value = state.apiKeyDraft,
+                onValueChange = viewModel::onApiKeyDraftChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.settings_api_key)) },
+                placeholder = { Text(stringResource(R.string.settings_api_key_hint)) },
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true,
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = viewModel::saveApiKey,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = state.apiKeyDraft.isNotBlank(),
+            ) { Text(stringResource(R.string.settings_api_save)) }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = viewModel::checkApiKey,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !state.checkingKey,
+            ) { Text(stringResource(R.string.settings_api_check)) }
+            if (state.hasApiKey) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = viewModel::clearApiKey, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.settings_api_clear))
+                }
+            }
+            state.message?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+
+        QuietCard {
+            Text(stringResource(R.string.settings_reminders), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.settings_reminders_enabled))
+                Switch(checked = state.reminders.enabled, onCheckedChange = viewModel::setRemindersEnabled)
+            }
+            Spacer(Modifier.height(12.dp))
+            TimeRow(
+                label = stringResource(R.string.settings_morning),
+                value = stringResource(R.string.settings_time_value, state.reminders.morningHour, state.reminders.morningMinute),
+                onClick = { editing = "morning" },
+            )
+            Spacer(Modifier.height(8.dp))
+            TimeRow(
+                label = stringResource(R.string.settings_evening),
+                value = stringResource(R.string.settings_time_value, state.reminders.eveningHour, state.reminders.eveningMinute),
+                onClick = { editing = "evening" },
+            )
+            Spacer(Modifier.height(8.dp))
+            TimeRow(
+                label = stringResource(R.string.settings_digest),
+                value = stringResource(R.string.settings_time_value, state.reminders.digestHour, state.reminders.digestMinute),
+                onClick = { editing = "digest" },
+            )
+        }
+
+        QuietCard {
+            Text(stringResource(R.string.settings_permissions), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(12.dp))
+            PermissionLine(
+                title = stringResource(R.string.settings_permission_notifications_listener),
+                granted = state.listenerGranted,
+                onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+            )
+            Spacer(Modifier.height(8.dp))
+            PermissionLine(
+                title = stringResource(R.string.settings_permission_usage),
+                granted = state.usageGranted,
+                onClick = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
+            )
+            Spacer(Modifier.height(8.dp))
+            PermissionLine(
+                title = stringResource(R.string.settings_permission_post),
+                granted = state.postGranted,
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+            )
+        }
+    }
+
+    editing?.let { which ->
+        val initial = when (which) {
+            "morning" -> state.reminders.morningHour * 60 + state.reminders.morningMinute
+            "evening" -> state.reminders.eveningHour * 60 + state.reminders.eveningMinute
+            else -> state.reminders.digestHour * 60 + state.reminders.digestMinute
+        }
+        TimePickerDialog(
+            initialMinutes = initial,
+            onDismiss = { editing = null },
+            onConfirm = { minutes ->
+                val hour = minutes / 60
+                val minute = minutes % 60
+                when (which) {
+                    "morning" -> viewModel.setMorning(hour, minute)
+                    "evening" -> viewModel.setEvening(hour, minute)
+                    else -> viewModel.setDigest(hour, minute)
+                }
+                editing = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun PermissionLine(title: String, granted: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title)
+            Text(
+                if (granted) stringResource(R.string.settings_permission_on) else stringResource(R.string.settings_permission_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        OutlinedButton(onClick = onClick) {
+            Text(if (granted) stringResource(R.string.settings_open) else stringResource(R.string.settings_grant))
+        }
+    }
+}
