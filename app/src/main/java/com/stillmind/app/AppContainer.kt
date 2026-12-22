@@ -1,0 +1,25 @@
+package com.stillmind.app
+
+import android.content.Context
+import com.stillmind.app.data.local.StillMindDatabase
+import com.stillmind.app.data.prefs.SecureApiKeyStore
+import com.stillmind.app.data.prefs.SettingsStore
+import com.stillmind.app.data.remote.OpenAiClient
+import com.stillmind.app.data.repository.StillMindRepository
+import com.stillmind.app.util.UsageStatsReader
+import com.stillmind.app.worker.ReminderScheduler
+
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+    val database: StillMindDatabase = StillMindDatabase.create(appContext)
+    val repository = StillMindRepository(
+        challengeDao = database.challengeDao(),
+        checkInDao = database.checkInDao(),
+        notificationDao = database.capturedNotificationDao(),
+    )
+    val settingsStore = SettingsStore(appContext)
+    val apiKeyStore = SecureApiKeyStore(appContext)
+    val openAiClient = OpenAiClient(apiKeyStore)
+    val usageStatsReader = UsageStatsReader(appContext)
+    val reminderScheduler = ReminderScheduler(appContext, settingsStore)
+}

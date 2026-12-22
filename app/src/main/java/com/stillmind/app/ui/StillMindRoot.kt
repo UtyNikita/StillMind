@@ -1,0 +1,99 @@
+package com.stillmind.app.ui
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.stillmind.app.AppContainer
+import com.stillmind.app.R
+import com.stillmind.app.ui.challenge.ChallengeScreen
+import com.stillmind.app.ui.challenge.ChallengeViewModel
+import com.stillmind.app.ui.notifications.NotificationsScreen
+import com.stillmind.app.ui.notifications.NotificationsViewModel
+import com.stillmind.app.ui.screen.ScreenTimeScreen
+import com.stillmind.app.ui.screen.ScreenTimeViewModel
+import com.stillmind.app.ui.settings.SettingsScreen
+import com.stillmind.app.ui.settings.SettingsViewModel
+
+private data class Dest(
+    val route: String,
+    val labelRes: Int,
+    val icon: ImageVector,
+)
+
+@Composable
+fun StillMindRoot(container: AppContainer) {
+    val navController = rememberNavController()
+    val context = LocalContext.current
+    val factory = StillMindViewModelFactory(container, context.applicationContext)
+    val destinations = listOf(
+        Dest("challenge", R.string.nav_challenge, Icons.Outlined.DateRange),
+        Dest("notifications", R.string.nav_notifications, Icons.Outlined.Notifications),
+        Dest("screen", R.string.nav_screen, Icons.Outlined.Star),
+        Dest("settings", R.string.nav_settings, Icons.Outlined.Settings),
+    )
+    val backStack by navController.currentBackStackEntryAsState()
+    val current = backStack?.destination?.route ?: "challenge"
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                destinations.forEach { dest ->
+                    NavigationBarItem(
+                        selected = current == dest.route,
+                        onClick = {
+                            navController.navigate(dest.route) {
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(dest.icon, contentDescription = stringResource(dest.labelRes)) },
+                        label = { Text(stringResource(dest.labelRes)) },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = "challenge",
+            modifier = Modifier.padding(padding),
+        ) {
+            composable("challenge") {
+                val vm: ChallengeViewModel = viewModel(factory = factory)
+                ChallengeScreen(vm)
+            }
+            composable("notifications") {
+                val vm: NotificationsViewModel = viewModel(factory = factory)
+                NotificationsScreen(vm)
+            }
+            composable("screen") {
+                val vm: ScreenTimeViewModel = viewModel(factory = factory)
+                ScreenTimeScreen(vm)
+            }
+            composable("settings") {
+                val vm: SettingsViewModel = viewModel(factory = factory)
+                SettingsScreen(vm)
+            }
+        }
+    }
+}
