@@ -124,6 +124,7 @@
     <string name="settings_open">Открыть</string>
     <string name="settings_grant">Разрешить</string>
     <string name="settings_time_value">%1$02d:%2$02d</string>
+    <string name="settings_version">Версия %1$s</string>
 
     <string name="apps_search">Поиск приложений</string>
     <string name="apps_done">Готово</string>

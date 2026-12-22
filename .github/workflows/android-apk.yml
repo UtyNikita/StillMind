@@ -28,14 +28,19 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: ./gradlew testDebugUnitTest -PbuildNumber=${{ github.run_number }} --stacktrace
 
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug -PbuildNumber=${{ github.run_number }} --stacktrace
+
+      - name: Rename numbered APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/StillMind-v1.0.${{ github.run_number }}-debug.apk"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: StillMind-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: StillMind-v1.0.${{ github.run_number }}-debug-apk
+          path: dist/StillMind-v1.0.${{ github.run_number }}-debug.apk
           if-no-files-found: error
