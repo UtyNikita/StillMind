@@ -6,6 +6,16 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val buildNumber: Int = run {
+    val raw = (findProperty("buildNumber") as String?)
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("BUILD_NUMBER")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: "1"
+    raw.toIntOrNull()?.takeIf { it > 0 }
+        ?: error("buildNumber must be a positive integer, got '$raw'")
+}
+
 android {
     namespace = "com.stillmind.app"
     compileSdk = 35
@@ -14,8 +24,8 @@ android {
         applicationId = "com.stillmind.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = buildNumber
+        versionName = "1.0.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -40,6 +50,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

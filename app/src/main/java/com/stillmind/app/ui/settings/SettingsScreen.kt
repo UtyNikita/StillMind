@@ -33,11 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stillmind.app.BuildConfig
 import com.stillmind.app.R
 import com.stillmind.app.ui.components.QuietCard
 import com.stillmind.app.ui.components.ScreenHeader
@@ -177,6 +179,16 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 },
             )
         }
+
+        Text(
+            text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp, bottom = 8.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 
     editing?.let { which ->
