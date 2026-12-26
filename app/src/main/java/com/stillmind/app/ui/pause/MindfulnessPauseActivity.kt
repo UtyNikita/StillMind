@@ -14,8 +14,10 @@ import androidx.lifecycle.lifecycleScope
 import com.stillmind.app.R
 import com.stillmind.app.StillMindApp
 import com.stillmind.app.domain.MindfulnessPauseLogic
+import com.stillmind.app.domain.OfflineAlternative
 import com.stillmind.app.domain.QuietHoursLogic
 import com.stillmind.app.domain.QuietHoursStatus
+import com.stillmind.app.ui.challenge.alternativeTitle
 import com.stillmind.app.ui.theme.StillMindTheme
 import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.InstalledApps
@@ -28,6 +30,8 @@ class MindfulnessPauseActivity : AppCompatActivity() {
     private var targetLabel by mutableStateOf("")
     private var attemptNumber by mutableIntStateOf(1)
     private var pauseDurationSeconds by mutableIntStateOf(MindfulnessPauseLogic.DEFAULT_PAUSE_SECONDS)
+    private var suggestion by mutableStateOf<OfflineAlternative?>(null)
+    private var switchedToSuggestion by mutableStateOf(false)
     private var quietHoursBadge by mutableStateOf<String?>(null)
     private var sessionResolved = false
 
@@ -49,13 +53,18 @@ class MindfulnessPauseActivity : AppCompatActivity() {
         refreshQuietHoursBadge()
         setContent {
             StillMindTheme(darkTheme = true) {
+                val localized = AppLocale.wrap(this)
                 MindfulnessPauseScreen(
                     appLabel = targetLabel,
                     attemptNumber = attemptNumber,
                     pauseDurationSeconds = pauseDurationSeconds,
                     quietHoursBadge = quietHoursBadge,
+                    suggestedTitle = suggestion?.let { alternativeTitle(localized, it) },
+                    switchedToSuggestion = switchedToSuggestion,
                     onClose = ::closeToHome,
                     onOpenForMinutes = ::openForMinutes,
+                    onShuffleSuggestion = ::shuffleSuggestion,
+                    onDoThisInstead = ::doThisInstead,
                 )
             }
         }
@@ -65,6 +74,7 @@ class MindfulnessPauseActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         sessionResolved = false
+        switchedToSuggestion = false
         if (!bindFromIntent(intent)) {
             finish()
         } else {
@@ -99,7 +109,21 @@ class MindfulnessPauseActivity : AppCompatActivity() {
         pauseDurationSeconds = MindfulnessPauseLogic.normalizeDuration(
             intent.getIntExtra(EXTRA_DURATION_SECONDS, MindfulnessPauseLogic.DEFAULT_PAUSE_SECONDS),
         )
+        suggestion = alternativesStore().pick()
+        switchedToSuggestion = false
         return true
+    }
+
+    private fun shuffleSuggestion() {
+        suggestion = alternativesStore().pick()
+        switchedToSuggestion = false
+    }
+
+    private fun doThisInstead() {
+        val current = suggestion ?: return
+        alternativesStore().markDone(current.id)
+        switchedToSuggestion = true
+        closeToHome()
     }
 
     private fun closeToHome() {
@@ -122,6 +146,9 @@ class MindfulnessPauseActivity : AppCompatActivity() {
 
     private fun pauseManager() =
         (application as StillMindApp).container.pauseSessionManager
+
+    private fun alternativesStore() =
+        (application as StillMindApp).container.offlineAlternativesStore
 
     companion object {
         const val EXTRA_PACKAGE = "target_package"

@@ -7,13 +7,18 @@ import com.stillmind.app.AppContainer
 import com.stillmind.app.R
 import com.stillmind.app.data.remote.AiCallResult
 import com.stillmind.app.domain.AiFallback
+import com.stillmind.app.domain.AlternativeCategory
 import com.stillmind.app.domain.ChallengeConfig
 import com.stillmind.app.domain.ChallengePhase
 import com.stillmind.app.domain.ChallengeProgress
 import com.stillmind.app.domain.ChallengeSnapshot
 import com.stillmind.app.domain.DailyCheckIn
+import com.stillmind.app.domain.DurationBucket
 import com.stillmind.app.domain.InstalledApp
+import com.stillmind.app.domain.OfflineAlternative
+import com.stillmind.app.domain.OfflineAlternativesLogic
 import com.stillmind.app.util.InstalledApps
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +42,12 @@ data class ChallengeUiState(
     val pauseFromAi: Boolean = false,
     val installedApps: List<InstalledApp> = emptyList(),
     val message: String? = null,
+    val alternatives: List<OfflineAlternative> = emptyList(),
+    val durationFilter: DurationBucket? = null,
+    val suggestion: OfflineAlternative? = null,
+    val todayOfflineSwitches: Int = 0,
+    val totalOfflineSwitches: Int = 0,
+    val doneFeedback: Boolean = false,
 )
 
 class ChallengeViewModel(
@@ -48,7 +59,8 @@ class ChallengeViewModel(
     val uiState: StateFlow<ChallengeUiState> = combine(
         container.repository.challengeAndCheckIns,
         extra,
-    ) { (config, checkIns), local ->
+        container.offlineAlternativesStore.state,
+    ) { (config, checkIns), local, alternativesState ->
         val today = LocalDate.now()
         val snapshot = ChallengeSnapshot(
             config = config,
@@ -57,13 +69,28 @@ class ChallengeViewModel(
             streak = ChallengeProgress.streak(checkIns, today),
             todayCheckIn = checkIns.firstOrNull { it.date == today },
         )
-        local.copy(snapshot = snapshot)
+        val alternatives = OfflineAlternativesLogic.assemble(alternativesState)
+        val suggestion = local.suggestion?.let { current ->
+            alternatives.firstOrNull { it.id == current.id && !it.hidden }
+        }
+        local.copy(
+            snapshot = snapshot,
+            alternatives = alternatives,
+            suggestion = suggestion,
+            todayOfflineSwitches = alternativesState.todayCompleted,
+            totalOfflineSwitches = alternativesState.totalCompleted,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChallengeUiState())
 
     init {
         viewModelScope.launch {
             extra.value = extra.value.copy(installedApps = InstalledApps.launcherApps(context))
         }
+        refreshAlternatives()
+    }
+
+    fun refreshAlternatives() {
+        container.offlineAlternativesStore.snapshot()
     }
 
     fun openSetup() {
@@ -150,6 +177,61 @@ class ChallengeViewModel(
 
     fun consumeMessage() {
         extra.value = extra.value.copy(message = null)
+    }
+
+    fun setDurationFilter(filter: DurationBucket?) {
+        extra.value = extra.value.copy(durationFilter = filter, doneFeedback = false)
+        val current = extra.value.suggestion
+        if (current != null && filter != null && current.durationBucket != filter) {
+            pickAlternative()
+        }
+    }
+
+    fun pickAlternative() {
+        val picked = container.offlineAlternativesStore.pick(extra.value.durationFilter)
+        extra.value = extra.value.copy(suggestion = picked, doneFeedback = false)
+    }
+
+    fun markSuggestionDone() {
+        val suggestion = extra.value.suggestion ?: uiState.value.suggestion ?: return
+        val recorded = container.offlineAlternativesStore.markDone(suggestion.id)
+        if (!recorded) return
+        extra.value = extra.value.copy(doneFeedback = true)
+        viewModelScope.launch {
+            delay(1_600)
+            extra.value = extra.value.copy(doneFeedback = false)
+        }
+    }
+
+    fun addCustomAlternative(title: String, duration: DurationBucket, category: AlternativeCategory) {
+        container.offlineAlternativesStore.addCustom(title, duration, category)
+    }
+
+    fun updateCustomAlternative(
+        id: String,
+        title: String,
+        duration: DurationBucket,
+        category: AlternativeCategory,
+    ) {
+        container.offlineAlternativesStore.updateCustom(id, title, duration, category)
+    }
+
+    fun deleteCustomAlternative(id: String) {
+        container.offlineAlternativesStore.deleteCustom(id)
+        if (extra.value.suggestion?.id == id) {
+            extra.value = extra.value.copy(suggestion = null, doneFeedback = false)
+        }
+    }
+
+    fun hideAlternative(id: String) {
+        container.offlineAlternativesStore.setHidden(id, hidden = true)
+        if (extra.value.suggestion?.id == id) {
+            extra.value = extra.value.copy(suggestion = null, doneFeedback = false)
+        }
+    }
+
+    fun restoreAlternative(id: String) {
+        container.offlineAlternativesStore.setHidden(id, hidden = false)
     }
 
     fun defaultRules(): List<String> = listOf(
