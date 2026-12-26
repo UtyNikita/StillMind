@@ -112,6 +112,7 @@ class TriggerLogRepositoryTest {
         repo.log(RelapseTrigger.HABIT)
         now = millis(today.minusDays(2), 19, 10)
         repo.log(RelapseTrigger.STRESS)
+        now = millis(today, 23, 45)
 
         val todayStats = repo.analyticsToday()
         assertEquals(4, todayStats.total)
