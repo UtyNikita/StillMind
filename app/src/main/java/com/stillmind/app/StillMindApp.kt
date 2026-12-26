@@ -1,6 +1,7 @@
 package com.stillmind.app
 
 import android.app.Application
+import com.stillmind.app.util.AppLocale
 import com.stillmind.app.worker.NotificationChannels
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +17,7 @@ class StillMindApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        NotificationChannels.ensure(this)
+        NotificationChannels.ensure(AppLocale.wrap(this))
         scope.launch {
             container.reminderScheduler.rescheduleAll()
         }

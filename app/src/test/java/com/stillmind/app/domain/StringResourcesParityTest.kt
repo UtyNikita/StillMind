@@ -1,0 +1,65 @@
+package com.stillmind.app.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+
+class StringResourcesParityTest {
+    @Test
+    fun englishRussianAndGermanShareKeysAndFormatPlaceholders() {
+        val english = loadStrings("values")
+        val russian = loadStrings("values-ru")
+        val german = loadStrings("values-de")
+
+        assertTrue("English strings.xml is empty", english.isNotEmpty())
+        assertEquals("Russian keys differ from English", english.keys, russian.keys)
+        assertEquals("German keys differ from English", english.keys, german.keys)
+
+        english.keys.forEach { key ->
+            val expected = placeholders(english.getValue(key))
+            assertEquals("Russian placeholders differ for $key", expected, placeholders(russian.getValue(key)))
+            assertEquals("German placeholders differ for $key", expected, placeholders(german.getValue(key)))
+        }
+    }
+
+    @Test
+    fun aiReviewPromptsAskForTheActiveLanguage() {
+        assertTrue(loadStrings("values").getValue("ai_system_review").contains("English"))
+        assertTrue(loadStrings("values-ru").getValue("ai_system_review").contains("русск", ignoreCase = true))
+        assertTrue(loadStrings("values-de").getValue("ai_system_review").contains("Deutsch"))
+        assertTrue(loadStrings("values").getValue("review_fallback").contains("%1\$s"))
+        assertTrue(loadStrings("values-ru").getValue("review_fallback").contains("%1\$s"))
+        assertTrue(loadStrings("values-de").getValue("review_fallback").contains("%1\$s"))
+    }
+
+    private fun loadStrings(folder: String): Map<String, String> {
+        val file = stringsFile(folder)
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val nodes = document.getElementsByTagName("string")
+        val values = linkedMapOf<String, String>()
+        for (index in 0 until nodes.length) {
+            val node = nodes.item(index)
+            val name = node.attributes?.getNamedItem("name")?.nodeValue ?: continue
+            values[name] = node.textContent.orEmpty()
+        }
+        return values
+    }
+
+    private fun stringsFile(folder: String): File {
+        val candidates = listOf(
+            File("src/main/res/$folder/strings.xml"),
+            File("app/src/main/res/$folder/strings.xml"),
+        )
+        return candidates.firstOrNull { it.isFile }
+            ?: error("Missing strings.xml for $folder")
+    }
+
+    private fun placeholders(value: String): List<String> =
+        PLACEHOLDER.findAll(value).map { it.value }.sorted().toList()
+
+    companion object {
+        private val PLACEHOLDER = Regex("%(\\d+\\$)?[sd]")
+    }
+}

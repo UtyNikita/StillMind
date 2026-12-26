@@ -1,5 +1,6 @@
 package com.stillmind.app.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.stillmind.app.AppContainer
@@ -7,22 +8,25 @@ import com.stillmind.app.ui.challenge.ChallengeViewModel
 import com.stillmind.app.ui.notifications.NotificationsViewModel
 import com.stillmind.app.ui.screen.ScreenTimeViewModel
 import com.stillmind.app.ui.settings.SettingsViewModel
+import com.stillmind.app.util.AppLocale
 
 class StillMindViewModelFactory(
     private val container: AppContainer,
-    private val appContext: android.content.Context,
+    appContext: Context,
 ) : ViewModelProvider.Factory {
+    private val localizedContext = AppLocale.wrap(appContext)
+
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         val viewModel = when {
             modelClass.isAssignableFrom(ChallengeViewModel::class.java) ->
-                ChallengeViewModel(container, appContext)
+                ChallengeViewModel(container, localizedContext)
             modelClass.isAssignableFrom(NotificationsViewModel::class.java) ->
-                NotificationsViewModel(container, appContext)
+                NotificationsViewModel(container, localizedContext)
             modelClass.isAssignableFrom(ScreenTimeViewModel::class.java) ->
-                ScreenTimeViewModel(container, appContext)
+                ScreenTimeViewModel(container, localizedContext)
             modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
-                SettingsViewModel(container, appContext)
+                SettingsViewModel(container, localizedContext)
             else -> error("Unknown ViewModel ${modelClass.name}")
         }
         return viewModel as T

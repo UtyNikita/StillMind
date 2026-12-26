@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.stillmind.app.R
 import com.stillmind.app.StillMindApp
+import com.stillmind.app.util.AppLocale
 
 class ReminderWorker(
     appContext: Context,
@@ -13,25 +14,26 @@ class ReminderWorker(
 
     override suspend fun doWork(): Result {
         val type = inputData.getString(KEY_TYPE).orEmpty()
+        val localized = AppLocale.wrap(applicationContext)
         val (id, title, body) = when (type) {
             TYPE_MORNING -> Triple(
                 1001,
-                applicationContext.getString(R.string.notify_morning_title),
-                applicationContext.getString(R.string.notify_morning_body),
+                localized.getString(R.string.notify_morning_title),
+                localized.getString(R.string.notify_morning_body),
             )
             TYPE_EVENING -> Triple(
                 1002,
-                applicationContext.getString(R.string.notify_evening_title),
-                applicationContext.getString(R.string.notify_evening_body),
+                localized.getString(R.string.notify_evening_title),
+                localized.getString(R.string.notify_evening_body),
             )
             TYPE_DIGEST -> Triple(
                 1003,
-                applicationContext.getString(R.string.notify_digest_title),
-                applicationContext.getString(R.string.notify_digest_body),
+                localized.getString(R.string.notify_digest_title),
+                localized.getString(R.string.notify_digest_body),
             )
             else -> return Result.success()
         }
-        NotificationChannels.show(applicationContext, id, title, body)
+        NotificationChannels.show(localized, id, title, body)
         val app = applicationContext as? StillMindApp
         app?.container?.reminderScheduler?.rescheduleAll()
         return Result.success()
