@@ -142,6 +142,30 @@
     <string name="screen_minutes_only">%1$d min</string>
     <string name="screen_day_label">%1$s</string>
 
+    <string name="trigger_title">Relapse triggers</string>
+    <string name="trigger_subtitle">One tap is enough. Note what pulled you, then let it go.</string>
+    <string name="trigger_boredom">Boredom</string>
+    <string name="trigger_fatigue">Fatigue</string>
+    <string name="trigger_stress">Stress</string>
+    <string name="trigger_habit">Habit</string>
+    <string name="trigger_procrastination">Procrastination</string>
+    <string name="trigger_logged">Logged: %1$s</string>
+    <string name="trigger_undo">Undo</string>
+    <string name="trigger_empty">No triggers logged yet. Tap one when you notice the pull.</string>
+    <string name="trigger_today_count">Today: %1$d</string>
+    <string name="trigger_week_top">Top this week: %1$s</string>
+    <string name="trigger_peak_time">Peak time: %1$s</string>
+    <string name="trigger_recent_title">Recent</string>
+    <string name="trigger_recent_time">%1$s</string>
+    <string name="trigger_count_value">%1$d</string>
+    <string name="trigger_clear">Clear history</string>
+    <string name="trigger_breakdown_item">%1$s %2$d</string>
+    <string name="trigger_time_morning">morning</string>
+    <string name="trigger_time_afternoon">afternoon</string>
+    <string name="trigger_time_evening">evening</string>
+    <string name="trigger_time_night">night</string>
+    <string name="pause_trigger_prompt">Why opening this?</string>
+
     <string name="settings_title">Settings</string>
     <string name="settings_subtitle">Key, reminders, permissions, language, and updates</string>
     <string name="settings_language">Language</string>
@@ -216,13 +240,22 @@
     <string name="review_fallback_kept">Day check-in: rules kept.</string>
     <string name="review_fallback_slipped">Day check-in: there was a slip — this is data, not a verdict.</string>
     <string name="review_fallback_none">There is no check-in for today yet.</string>
+    <string name="review_fallback_triggers">You logged %1$d trigger(s): %2$s. This week the strongest pull was %3$s, often in the %4$s. %5$s</string>
+    <string name="review_suggestion_boredom">When boredom shows up, try a short offline alternative such as a walk or a few pages of a book.</string>
+    <string name="review_suggestion_fatigue">When fatigue shows up, rest first: water, a stretch, or a few quiet minutes away from the screen.</string>
+    <string name="review_suggestion_stress">When stress shows up, take three slow breaths and choose one small offline action before unlocking anything.</string>
+    <string name="review_suggestion_habit">When habit takes over, leave the phone in another room for the first ten minutes of the urge.</string>
+    <string name="review_suggestion_procrastination">When procrastination shows up, name the next tiny task and do two minutes of it offline.</string>
+    <string name="review_suggestion_generic">Choose one calm offline alternative and give it ten unhurried minutes.</string>
 
     <string name="ai_system_pause">You are a calm digital-minimalism coach. Reply in English, briefly, without pressure and without game mechanics. Help the person ride out the urge to pick up the phone and choose an offline activity. 4–6 sentences.</string>
     <string name="ai_system_digest">You are a digital-minimalism assistant. In English, write a calm 2–4 line summary of the grouped notifications. Highlight anything genuinely useful and treat the rest as noise. Do not dramatize.</string>
-    <string name="ai_system_review">You are a calm evening mentor. Reply in English. Give a short reflection on screen time and one practical suggestion for tomorrow. No shame and no gamification. 4–6 sentences.</string>
+    <string name="ai_system_review">You are a calm evening mentor. Reply in English. Give a short reflection on screen time and the relapse triggers the person actually logged. Name those triggers, then suggest one calm, concrete counter-habit for tomorrow, including an offline alternative when it fits. No shame and no gamification. 4–6 sentences.</string>
     <string name="ai_user_pause">Urge to pick up the phone. Rules: %1$s. Offline activities: %2$s. Challenge day: %3$s.</string>
     <string name="ai_user_digest">Captured notifications:\n%1$s</string>
     <string name="ai_user_review">Screen time today: %1$s. Top apps: %2$s. Limited apps: %3$s. Check-in: %4$s.</string>
+    <string name="ai_user_review_triggers">Triggers today: %1$s. Top trigger over the last 7 days: %2$s. Peak time of day: %3$s.</string>
+    <string name="ai_user_review_triggers_none">No relapse triggers were logged.</string>
     <string name="ai_none">none</string>
     <string name="checkin_kept_short">rules kept</string>
     <string name="checkin_slipped_short">slipped</string>

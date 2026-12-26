@@ -142,6 +142,30 @@
     <string name="screen_minutes_only">%1$d Min.</string>
     <string name="screen_day_label">%1$s</string>
 
+    <string name="trigger_title">Rückfall-Auslöser</string>
+    <string name="trigger_subtitle">Ein Tipp reicht. Halte fest, was dich gezogen hat, und lass es los.</string>
+    <string name="trigger_boredom">Langeweile</string>
+    <string name="trigger_fatigue">Müdigkeit</string>
+    <string name="trigger_stress">Stress</string>
+    <string name="trigger_habit">Gewohnheit</string>
+    <string name="trigger_procrastination">Prokrastination</string>
+    <string name="trigger_logged">Notiert: %1$s</string>
+    <string name="trigger_undo">Rückgängig</string>
+    <string name="trigger_empty">Noch keine Auslöser notiert. Tippe einen an, wenn du den Impuls bemerkst.</string>
+    <string name="trigger_today_count">Heute: %1$d</string>
+    <string name="trigger_week_top">Häufigster diese Woche: %1$s</string>
+    <string name="trigger_peak_time">Spitzenzeit: %1$s</string>
+    <string name="trigger_recent_title">Zuletzt</string>
+    <string name="trigger_recent_time">%1$s</string>
+    <string name="trigger_count_value">%1$d</string>
+    <string name="trigger_clear">Verlauf löschen</string>
+    <string name="trigger_breakdown_item">%1$s %2$d</string>
+    <string name="trigger_time_morning">Morgen</string>
+    <string name="trigger_time_afternoon">Nachmittag</string>
+    <string name="trigger_time_evening">Abend</string>
+    <string name="trigger_time_night">Nacht</string>
+    <string name="pause_trigger_prompt">Was hat dich gezogen?</string>
+
     <string name="settings_title">Einstellungen</string>
     <string name="settings_subtitle">Schlüssel, Erinnerungen, Berechtigungen, Sprache und Updates</string>
     <string name="settings_language">Sprache</string>
@@ -216,13 +240,22 @@
     <string name="review_fallback_kept">Check-in des Tages: Regeln eingehalten.</string>
     <string name="review_fallback_slipped">Check-in des Tages: Es gab einen Ausrutscher — das sind Daten, kein Urteil.</string>
     <string name="review_fallback_none">Für heute gibt es noch keinen Check-in.</string>
+    <string name="review_fallback_triggers">Du hast %1$d Auslöser notiert: %2$s. Diese Woche zog am stärksten %3$s, oft zur Tageszeit %4$s. %5$s</string>
+    <string name="review_suggestion_boredom">Wenn Langeweile kommt, versuche eine kurze Offline-Alternative wie einen Spaziergang oder ein paar Buchseiten.</string>
+    <string name="review_suggestion_fatigue">Wenn Müdigkeit kommt, ruhe dich zuerst aus: Wasser, Dehnen oder ein paar stille Minuten ohne Bildschirm.</string>
+    <string name="review_suggestion_stress">Wenn Stress kommt, atme dreimal langsam und wähle eine kleine Offline-Handlung, bevor du etwas entsperrst.</string>
+    <string name="review_suggestion_habit">Wenn die Gewohnheit übernimmt, lege das Telefon für die ersten zehn Minuten des Impulses in einen anderen Raum.</string>
+    <string name="review_suggestion_procrastination">Wenn Prokrastination kommt, benenne die nächste winzige Aufgabe und erledige zwei Minuten davon offline.</string>
+    <string name="review_suggestion_generic">Wähle eine ruhige Offline-Alternative und gib ihr zehn ruhige Minuten.</string>
 
     <string name="ai_system_pause">Du bist ein ruhiger Coach für digitalen Minimalismus. Antworte auf Deutsch, kurz, ohne Druck und ohne Spielmechaniken. Hilf der Person, den Impuls zum Telefon zu überstehen und eine Offline-Aktivität zu wählen. 4–6 Sätze.</string>
     <string name="ai_system_digest">Du bist eine Assistenz für digitalen Minimalismus. Schreibe auf Deutsch eine ruhige Zusammenfassung in 2–4 Zeilen zu den gruppierten Mitteilungen. Hebe wirklich Nützliches hervor und behandle den Rest als Lärm. Dramatisiere nicht.</string>
-    <string name="ai_system_review">Du bist ein ruhiger Abendmentor. Antworte auf Deutsch. Gib eine kurze Reflexion zur Bildschirmzeit und einen praktischen Vorschlag für morgen. Ohne Scham und ohne Gamification. 4–6 Sätze.</string>
+    <string name="ai_system_review">Du bist ein ruhiger Abendmentor. Antworte auf Deutsch. Gib eine kurze Reflexion zur Bildschirmzeit und zu den Rückfall-Auslösern, die wirklich notiert wurden. Nenne diese Auslöser und schlage eine ruhige, konkrete Gegengewohnheit für morgen vor, bei Bedarf mit einer Offline-Alternative. Ohne Scham und ohne Gamification. 4–6 Sätze.</string>
     <string name="ai_user_pause">Impuls, zum Telefon zu greifen. Regeln: %1$s. Offline-Aktivitäten: %2$s. Challenge-Tag: %3$s.</string>
     <string name="ai_user_digest">Abgefangene Mitteilungen:\n%1$s</string>
     <string name="ai_user_review">Bildschirmzeit heute: %1$s. Top-Apps: %2$s. Begrenzte Apps: %3$s. Check-in: %4$s.</string>
+    <string name="ai_user_review_triggers">Auslöser heute: %1$s. Häufigster Auslöser der letzten 7 Tage: %2$s. Spitzenzeit: %3$s.</string>
+    <string name="ai_user_review_triggers_none">Es wurden keine Rückfall-Auslöser notiert.</string>
     <string name="ai_none">keine</string>
     <string name="checkin_kept_short">Regeln eingehalten</string>
     <string name="checkin_slipped_short">Ausrutscher</string>

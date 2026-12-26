@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,8 +48,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.stillmind.app.R
 import com.stillmind.app.domain.MindfulnessPauseLogic
+import com.stillmind.app.domain.RelapseTrigger
+import com.stillmind.app.ui.screen.triggerLabel
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MindfulnessPauseScreen(
     appLabel: String,
@@ -58,6 +65,7 @@ fun MindfulnessPauseScreen(
     onOpenForMinutes: (Int) -> Unit,
     onShuffleSuggestion: () -> Unit,
     onDoThisInstead: () -> Unit,
+    onLogTrigger: (RelapseTrigger) -> Unit = {},
 ) {
     BackHandler(onBack = onClose)
     var remaining by remember(pauseDurationSeconds, appLabel, attemptNumber) {
@@ -82,6 +90,7 @@ fun MindfulnessPauseScreen(
         label = "breathe-scale",
     )
     val canContinue = remaining <= 0
+    var selectedTrigger by remember(appLabel, attemptNumber) { mutableStateOf<RelapseTrigger?>(null) }
 
     Column(
         modifier = Modifier
@@ -208,6 +217,29 @@ fun MindfulnessPauseScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            Text(
+                text = stringResource(R.string.pause_trigger_prompt),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                RelapseTrigger.entries.forEach { trigger ->
+                    FilterChip(
+                        selected = selectedTrigger == trigger,
+                        onClick = {
+                            selectedTrigger = trigger
+                            onLogTrigger(trigger)
+                        },
+                        label = { Text(triggerLabel(trigger)) },
+                    )
+                }
+            }
             Button(
                 onClick = onClose,
                 modifier = Modifier.fillMaxWidth(),
