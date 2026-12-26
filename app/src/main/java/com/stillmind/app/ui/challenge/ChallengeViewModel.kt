@@ -17,6 +17,11 @@ import com.stillmind.app.domain.DurationBucket
 import com.stillmind.app.domain.InstalledApp
 import com.stillmind.app.domain.OfflineAlternative
 import com.stillmind.app.domain.OfflineAlternativesLogic
+import com.stillmind.app.domain.ReintroductionDecision
+import com.stillmind.app.domain.ReintroductionDecisionCounts
+import com.stillmind.app.domain.ReintroductionProtocolLogic
+import com.stillmind.app.domain.ReintroductionReadiness
+import com.stillmind.app.domain.ServiceReintroductionRule
 import com.stillmind.app.util.InstalledApps
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +53,14 @@ data class ChallengeUiState(
     val todayOfflineSwitches: Int = 0,
     val totalOfflineSwitches: Int = 0,
     val doneFeedback: Boolean = false,
+    val reintroductionRules: List<ServiceReintroductionRule> = emptyList(),
+    val reintroductionCounts: ReintroductionDecisionCounts = ReintroductionDecisionCounts(),
+    val reintroductionReadiness: ReintroductionReadiness = ReintroductionReadiness.PREPARING,
+    val ruleCheckVisible: Boolean = false,
+    val ruleCheckLoading: Boolean = false,
+    val ruleCheckText: String = "",
+    val ruleCheckFromAi: Boolean = false,
+    val copyConfirmed: Boolean = false,
 )
 
 class ChallengeViewModel(
@@ -60,7 +73,8 @@ class ChallengeViewModel(
         container.repository.challengeAndCheckIns,
         extra,
         container.offlineAlternativesStore.state,
-    ) { (config, checkIns), local, alternativesState ->
+        container.reintroductionProtocolRepository.rules,
+    ) { (config, checkIns), local, alternativesState, rules ->
         val today = LocalDate.now()
         val snapshot = ChallengeSnapshot(
             config = config,
@@ -79,6 +93,9 @@ class ChallengeViewModel(
             suggestion = suggestion,
             todayOfflineSwitches = alternativesState.todayCompleted,
             totalOfflineSwitches = alternativesState.totalCompleted,
+            reintroductionRules = rules,
+            reintroductionCounts = ReintroductionProtocolLogic.counts(rules),
+            reintroductionReadiness = ReintroductionProtocolLogic.readiness(snapshot.phase, snapshot.currentDay),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChallengeUiState())
 
@@ -91,6 +108,7 @@ class ChallengeViewModel(
 
     fun refreshAlternatives() {
         container.offlineAlternativesStore.snapshot()
+        container.reintroductionProtocolRepository.snapshot()
     }
 
     fun openSetup() {
@@ -232,6 +250,113 @@ class ChallengeViewModel(
 
     fun restoreAlternative(id: String) {
         container.offlineAlternativesStore.setHidden(id, hidden = false)
+    }
+
+    fun addReintroductionRule(
+        serviceName: String,
+        valueServed: String,
+        isBestWay: Boolean,
+        usageRule: String,
+        decision: ReintroductionDecision,
+    ): ServiceReintroductionRule? {
+        return container.reintroductionProtocolRepository.add(
+            serviceName = canonicalServiceName(serviceName),
+            valueServed = valueServed,
+            isBestWay = isBestWay,
+            usageRule = usageRule,
+            decision = decision,
+        )
+    }
+
+    fun quickAddReintroductionService(serviceName: String): ServiceReintroductionRule? {
+        return container.reintroductionProtocolRepository.quickAdd(serviceName)
+    }
+
+    fun updateReintroductionRule(
+        id: String,
+        serviceName: String,
+        valueServed: String,
+        isBestWay: Boolean,
+        usageRule: String,
+        decision: ReintroductionDecision,
+    ): Boolean {
+        return container.reintroductionProtocolRepository.update(
+            id = id,
+            serviceName = canonicalServiceName(serviceName),
+            valueServed = valueServed,
+            isBestWay = isBestWay,
+            usageRule = usageRule,
+            decision = decision,
+        )
+    }
+
+    fun deleteReintroductionRule(id: String) {
+        container.reintroductionProtocolRepository.delete(id)
+    }
+
+    fun rulesSummary(): String {
+        val rules = container.reintroductionProtocolRepository.snapshot().map { rule ->
+            rule.copy(serviceName = displayServiceName(context, rule.serviceName))
+        }
+        return ReintroductionProtocolLogic.formatSummary(
+            rules = rules,
+            labels = summaryLabels(context),
+        )
+    }
+
+    fun markRulesCopied() {
+        extra.value = extra.value.copy(copyConfirmed = true)
+        viewModelScope.launch {
+            delay(1_800)
+            extra.value = extra.value.copy(copyConfirmed = false)
+        }
+    }
+
+    fun requestRuleCheck() {
+        extra.value = extra.value.copy(
+            ruleCheckVisible = true,
+            ruleCheckLoading = true,
+            ruleCheckText = "",
+        )
+        viewModelScope.launch {
+            val rules = container.reintroductionProtocolRepository.snapshot().map { rule ->
+                rule.copy(serviceName = displayServiceName(context, rule.serviceName))
+            }
+            val fallback = ReintroductionProtocolLogic.ruleCheckFallback(rules, ruleCheckLabels(context))
+            if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
+                extra.value = extra.value.copy(
+                    ruleCheckLoading = false,
+                    ruleCheckText = fallback,
+                    ruleCheckFromAi = false,
+                )
+                return@launch
+            }
+            val none = context.getString(R.string.ai_none)
+            val result = container.openAiClient.complete(
+                systemPrompt = context.getString(R.string.ai_system_reintro_check),
+                userPrompt = context.getString(
+                    R.string.ai_user_reintro_check,
+                    ReintroductionProtocolLogic.formatRulesForPrompt(rules).ifBlank { none },
+                ),
+            )
+            extra.value = extra.value.copy(
+                ruleCheckLoading = false,
+                ruleCheckText = (result as? AiCallResult.Success)?.text ?: fallback,
+                ruleCheckFromAi = result is AiCallResult.Success,
+            )
+        }
+    }
+
+    fun closeRuleCheck() {
+        extra.value = extra.value.copy(ruleCheckVisible = false, ruleCheckLoading = false)
+    }
+
+    private fun canonicalServiceName(raw: String): String {
+        val match = ReintroductionProtocolLogic.SUGGESTED_SERVICES.firstOrNull { suggested ->
+            ReintroductionProtocolLogic.namesMatch(raw, suggested.canonicalName) ||
+                ReintroductionProtocolLogic.namesMatch(raw, suggestedServiceLabel(context, suggested))
+        }
+        return match?.canonicalName ?: raw
     }
 
     fun defaultRules(): List<String> = listOf(
