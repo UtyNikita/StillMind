@@ -7,6 +7,7 @@ class MindfulnessPauseSessionManager(
     private val storage: MindfulnessPauseStorage,
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val today: () -> String = { LocalDate.now().toString() },
+    private val onDailyCounts: ((date: String, closed: Int, continued: Int) -> Unit)? = null,
 ) {
     private val lock = Any()
     private var lastIntercept: LastPauseIntercept? = null
@@ -76,12 +77,12 @@ class MindfulnessPauseSessionManager(
     fun recordPrevented() {
         synchronized(lock) {
             val state = currentState()
-            persist(
-                state.copy(
-                    countersDate = today(),
-                    preventedCount = state.preventedCount + 1,
-                ),
+            val next = state.copy(
+                countersDate = today(),
+                preventedCount = state.preventedCount + 1,
             )
+            persist(next)
+            onDailyCounts?.invoke(next.countersDate, next.preventedCount, next.continuedCount)
         }
     }
 
@@ -89,15 +90,15 @@ class MindfulnessPauseSessionManager(
         synchronized(lock) {
             val now = clock()
             val state = currentState()
-            persist(
-                state.copy(
-                    countersDate = today(),
-                    allowedUntilEpochMs = state.allowedUntilEpochMs + (
-                        packageName to MindfulnessPauseLogic.allowanceUntil(now, minutes)
-                    ),
-                    continuedCount = state.continuedCount + 1,
+            val next = state.copy(
+                countersDate = today(),
+                allowedUntilEpochMs = state.allowedUntilEpochMs + (
+                    packageName to MindfulnessPauseLogic.allowanceUntil(now, minutes)
                 ),
+                continuedCount = state.continuedCount + 1,
             )
+            persist(next)
+            onDailyCounts?.invoke(next.countersDate, next.preventedCount, next.continuedCount)
         }
     }
 
@@ -110,8 +111,14 @@ class MindfulnessPauseSessionManager(
             pauseDurationSeconds = MindfulnessPauseLogic.normalizeDuration(raw.pauseDurationSeconds),
         )
         val rolled = MindfulnessPauseLogic.rolloverIfNeeded(loaded, today())
+        if (rolled != loaded && loaded.countersDate.isNotBlank()) {
+            onDailyCounts?.invoke(loaded.countersDate, loaded.preventedCount, loaded.continuedCount)
+        }
         val pruned = MindfulnessPauseLogic.pruneExpiredAllowances(rolled, clock())
         if (pruned != loaded) persist(pruned)
+        if (pruned.countersDate.isNotBlank()) {
+            onDailyCounts?.invoke(pruned.countersDate, pruned.preventedCount, pruned.continuedCount)
+        }
         return pruned
     }
 

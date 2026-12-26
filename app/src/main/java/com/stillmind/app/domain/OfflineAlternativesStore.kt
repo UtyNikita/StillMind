@@ -13,6 +13,7 @@ class OfflineAlternativesStore(
     private val today: () -> String = { LocalDate.now().toString() },
     private val random: Random = Random.Default,
     private val idFactory: () -> String = { "custom_${UUID.randomUUID()}" },
+    private val onDailyCompleted: ((date: String, completed: Int) -> Unit)? = null,
 ) {
     private val lock = Any()
     private val _state = MutableStateFlow(storage.load())
@@ -43,6 +44,9 @@ class OfflineAlternativesStore(
         val before = currentState()
         val after = OfflineAlternativesLogic.markDone(before, id, today())
         persist(after)
+        if (after.completionsDate.isNotBlank()) {
+            onDailyCompleted?.invoke(after.completionsDate, after.todayCompleted)
+        }
         after.totalCompleted > before.totalCompleted
     }
 
@@ -91,7 +95,13 @@ class OfflineAlternativesStore(
     private fun currentState(): OfflineAlternativesState {
         val loaded = storage.load()
         val rolled = OfflineAlternativesLogic.rolloverIfNeeded(loaded, today())
+        if (rolled != loaded && loaded.completionsDate.isNotBlank()) {
+            onDailyCompleted?.invoke(loaded.completionsDate, loaded.todayCompleted)
+        }
         if (rolled != loaded) persist(rolled)
+        if (rolled.completionsDate.isNotBlank()) {
+            onDailyCompleted?.invoke(rolled.completionsDate, rolled.todayCompleted)
+        }
         return rolled
     }
 

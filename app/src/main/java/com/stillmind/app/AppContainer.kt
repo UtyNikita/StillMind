@@ -2,16 +2,22 @@ package com.stillmind.app
 
 import android.content.Context
 import com.stillmind.app.data.local.StillMindDatabase
+import com.stillmind.app.data.prefs.PrefsDailyBehaviorHistoryStorage
 import com.stillmind.app.data.prefs.PrefsMindfulnessPauseStorage
 import com.stillmind.app.data.prefs.PrefsOfflineAlternativesStorage
 import com.stillmind.app.data.prefs.PrefsReintroductionProtocolStorage
+import com.stillmind.app.data.prefs.PrefsScreenTimeHistoryStorage
 import com.stillmind.app.data.prefs.PrefsTriggerLogStorage
+import com.stillmind.app.data.prefs.PrefsWeeklyReportStorage
 import com.stillmind.app.data.prefs.SecureApiKeyStore
 import com.stillmind.app.data.prefs.SettingsStore
+import com.stillmind.app.domain.DailyBehaviorHistoryRepository
 import com.stillmind.app.domain.MindfulnessPauseSessionManager
 import com.stillmind.app.domain.OfflineAlternativesStore
 import com.stillmind.app.domain.ReintroductionProtocolRepository
+import com.stillmind.app.domain.ScreenTimeHistoryRepository
 import com.stillmind.app.domain.TriggerLogRepository
+import com.stillmind.app.domain.WeeklyReportRepository
 import com.stillmind.app.data.remote.GithubReleasesClient
 import com.stillmind.app.data.remote.OpenAiClient
 import com.stillmind.app.data.repository.StillMindRepository
@@ -19,6 +25,7 @@ import com.stillmind.app.util.UsageStatsReader
 import com.stillmind.app.worker.DigestRunner
 import com.stillmind.app.worker.DigestScheduler
 import com.stillmind.app.worker.ReminderScheduler
+import java.time.LocalDate
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -31,12 +38,29 @@ class AppContainer(context: Context) {
         latestDigestDao = database.latestDigestDao(),
     )
     val settingsStore = SettingsStore(appContext)
-    val pauseSessionManager = MindfulnessPauseSessionManager(PrefsMindfulnessPauseStorage(appContext))
-    val offlineAlternativesStore = OfflineAlternativesStore(PrefsOfflineAlternativesStorage(appContext))
+    val dailyBehaviorHistory = DailyBehaviorHistoryRepository(PrefsDailyBehaviorHistoryStorage(appContext))
+    val pauseSessionManager = MindfulnessPauseSessionManager(
+        storage = PrefsMindfulnessPauseStorage(appContext),
+        onDailyCounts = { date, closed, continued ->
+            runCatching { LocalDate.parse(date) }.getOrNull()?.let { parsed ->
+                dailyBehaviorHistory.recordPause(parsed, closed, continued)
+            }
+        },
+    )
+    val offlineAlternativesStore = OfflineAlternativesStore(
+        storage = PrefsOfflineAlternativesStorage(appContext),
+        onDailyCompleted = { date, completed ->
+            runCatching { LocalDate.parse(date) }.getOrNull()?.let { parsed ->
+                dailyBehaviorHistory.recordAlternatives(parsed, completed)
+            }
+        },
+    )
     val triggerLogRepository = TriggerLogRepository(PrefsTriggerLogStorage(appContext))
     val reintroductionProtocolRepository = ReintroductionProtocolRepository(
         PrefsReintroductionProtocolStorage(appContext),
     )
+    val screenTimeHistory = ScreenTimeHistoryRepository(PrefsScreenTimeHistoryStorage(appContext))
+    val weeklyReportRepository = WeeklyReportRepository(PrefsWeeklyReportStorage(appContext))
     val apiKeyStore = SecureApiKeyStore(appContext)
     val openAiClient = OpenAiClient(apiKeyStore)
     val githubReleasesClient = GithubReleasesClient()
