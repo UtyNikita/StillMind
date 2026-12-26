@@ -10,16 +10,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
+import com.stillmind.app.R
 import com.stillmind.app.StillMindApp
 import com.stillmind.app.domain.MindfulnessPauseLogic
+import com.stillmind.app.domain.QuietHoursLogic
+import com.stillmind.app.domain.QuietHoursStatus
 import com.stillmind.app.ui.theme.StillMindTheme
+import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.InstalledApps
+import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 class MindfulnessPauseActivity : AppCompatActivity() {
     private var targetPackage by mutableStateOf("")
     private var targetLabel by mutableStateOf("")
     private var attemptNumber by mutableIntStateOf(1)
     private var pauseDurationSeconds by mutableIntStateOf(MindfulnessPauseLogic.DEFAULT_PAUSE_SECONDS)
+    private var quietHoursBadge by mutableStateOf<String?>(null)
     private var sessionResolved = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,12 +46,14 @@ class MindfulnessPauseActivity : AppCompatActivity() {
             finish()
             return
         }
+        refreshQuietHoursBadge()
         setContent {
             StillMindTheme(darkTheme = true) {
                 MindfulnessPauseScreen(
                     appLabel = targetLabel,
                     attemptNumber = attemptNumber,
                     pauseDurationSeconds = pauseDurationSeconds,
+                    quietHoursBadge = quietHoursBadge,
                     onClose = ::closeToHome,
                     onOpenForMinutes = ::openForMinutes,
                 )
@@ -56,6 +67,24 @@ class MindfulnessPauseActivity : AppCompatActivity() {
         sessionResolved = false
         if (!bindFromIntent(intent)) {
             finish()
+        } else {
+            refreshQuietHoursBadge()
+        }
+    }
+
+    private fun refreshQuietHoursBadge() {
+        val app = application as? StillMindApp ?: return
+        lifecycleScope.launch {
+            val settings = app.container.settingsStore.currentQuietHours()
+            val status = QuietHoursLogic.status(settings, LocalDateTime.now())
+            quietHoursBadge = if (status is QuietHoursStatus.Active) {
+                AppLocale.wrap(this@MindfulnessPauseActivity).getString(
+                    R.string.quiet_hours_pause_badge,
+                    status.endsAt.format(DateTimeFormatter.ofPattern("HH:mm")),
+                )
+            } else {
+                null
+            }
         }
     }
 

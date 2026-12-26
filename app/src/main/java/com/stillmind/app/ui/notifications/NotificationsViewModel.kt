@@ -13,15 +13,22 @@ import com.stillmind.app.domain.InstalledApp
 import com.stillmind.app.domain.LatestDigest
 import com.stillmind.app.domain.NotificationFilterLogic
 import com.stillmind.app.domain.NotificationGroup
+import com.stillmind.app.domain.QuietHoursLogic
+import com.stillmind.app.domain.QuietHoursSettings
+import com.stillmind.app.domain.QuietHoursStatus
+import com.stillmind.app.domain.QuietHoursWindow
 import com.stillmind.app.util.InstalledApps
 import com.stillmind.app.util.PermissionStatus
 import com.stillmind.app.worker.DigestCopyFactory
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.time.LocalDateTime
 
 data class NotificationsUiState(
     val listenerGranted: Boolean = false,
@@ -33,6 +40,8 @@ data class NotificationsUiState(
     val latestDigest: LatestDigest? = null,
     val digestLoading: Boolean = false,
     val digestStatus: String? = null,
+    val quietHours: QuietHoursSettings = QuietHoursSettings(),
+    val quietHoursStatus: QuietHoursStatus = QuietHoursStatus.Off,
 )
 
 class NotificationsViewModel(
@@ -40,6 +49,7 @@ class NotificationsViewModel(
     private val context: Context,
 ) : ViewModel() {
     private val extra = MutableStateFlow(NotificationsUiState())
+    private val nowTick = MutableStateFlow(LocalDateTime.now())
 
     val uiState: StateFlow<NotificationsUiState> = combine(
         combine(
@@ -51,8 +61,10 @@ class NotificationsViewModel(
         ) { filter, captured, digest, queue, latest ->
             DigestScreenData(filter, captured, digest, queue, latest)
         },
+        container.settingsStore.quietHoursSettings,
         extra,
-    ) { data, local ->
+        nowTick,
+    ) { data, quietHours, local, now ->
         local.copy(
             filter = data.filter,
             groups = NotificationFilterLogic.groupByApp(data.captured),
@@ -60,6 +72,8 @@ class NotificationsViewModel(
             digestQueue = data.queue,
             latestDigest = data.latest,
             listenerGranted = PermissionStatus.hasNotificationListener(context),
+            quietHours = quietHours,
+            quietHoursStatus = QuietHoursLogic.status(quietHours, now),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationsUiState())
 
@@ -67,12 +81,19 @@ class NotificationsViewModel(
         viewModelScope.launch {
             extra.value = extra.value.copy(installedApps = InstalledApps.launcherApps(context))
         }
+        viewModelScope.launch {
+            while (isActive) {
+                delay(15_000)
+                nowTick.value = LocalDateTime.now()
+            }
+        }
     }
 
     fun refreshPermission() {
         extra.value = extra.value.copy(
             listenerGranted = PermissionStatus.hasNotificationListener(context),
         )
+        nowTick.value = LocalDateTime.now()
     }
 
     fun setFilterEnabled(enabled: Boolean) {
@@ -134,6 +155,41 @@ class NotificationsViewModel(
     fun clearCaptured() {
         viewModelScope.launch {
             container.repository.clearCaptured()
+        }
+    }
+
+    fun setQuietHoursEnabled(enabled: Boolean) {
+        viewModelScope.launch { container.settingsStore.setQuietHoursEnabled(enabled) }
+    }
+
+    fun setQuietHoursAllowWhitelistedApps(allow: Boolean) {
+        viewModelScope.launch { container.settingsStore.setQuietHoursAllowWhitelistedApps(allow) }
+    }
+
+    fun setQuietHoursWindowEnabled(windowId: String, enabled: Boolean) {
+        viewModelScope.launch {
+            val current = container.settingsStore.currentQuietHours()
+            container.settingsStore.setQuietHoursWindows(
+                QuietHoursLogic.withWindowEnabled(current.windows, windowId, enabled),
+            )
+        }
+    }
+
+    fun saveQuietHoursWindow(window: QuietHoursWindow) {
+        viewModelScope.launch {
+            val current = container.settingsStore.currentQuietHours()
+            container.settingsStore.setQuietHoursWindows(
+                QuietHoursLogic.upsertWindow(current.windows, window),
+            )
+        }
+    }
+
+    fun deleteQuietHoursWindow(windowId: String) {
+        viewModelScope.launch {
+            val current = container.settingsStore.currentQuietHours()
+            container.settingsStore.setQuietHoursWindows(
+                QuietHoursLogic.deleteCustomWindow(current.windows, windowId),
+            )
         }
     }
 
