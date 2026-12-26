@@ -22,6 +22,7 @@ import com.stillmind.app.domain.ReintroductionDecisionCounts
 import com.stillmind.app.domain.ReintroductionProtocolLogic
 import com.stillmind.app.domain.ReintroductionReadiness
 import com.stillmind.app.domain.ServiceReintroductionRule
+import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.InstalledApps
 import com.stillmind.app.widget.StillMindWidgetUpdater
 import kotlinx.coroutines.delay
@@ -147,7 +148,7 @@ class ChallengeViewModel(
             container.repository.saveCheckIn(
                 DailyCheckIn(date = LocalDate.now(), keptRules = kept, note = note),
             )
-            extra.value = extra.value.copy(message = context.getString(R.string.challenge_checkin_saved))
+            extra.value = extra.value.copy(message = AppLocale.wrap(context).getString(R.string.challenge_checkin_saved))
         }
     }
 
@@ -156,8 +157,8 @@ class ChallengeViewModel(
         viewModelScope.launch {
             val config = uiState.value.snapshot.config
             val fallback = AiFallback.pauseText(
-                template = context.getString(R.string.pause_fallback),
-                templateWithActivity = context.getString(R.string.pause_fallback_with_activity),
+                template = AppLocale.wrap(context).getString(R.string.pause_fallback),
+                templateWithActivity = AppLocale.wrap(context).getString(R.string.pause_fallback_with_activity),
                 activities = config?.offlineActivities.orEmpty(),
             )
             if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
@@ -168,11 +169,11 @@ class ChallengeViewModel(
                 )
                 return@launch
             }
-            val none = context.getString(R.string.ai_none)
+            val none = AppLocale.wrap(context).getString(R.string.ai_none)
             val dayLabel = uiState.value.snapshot.currentDay.takeIf { it > 0 }?.toString() ?: none
             val result = container.openAiClient.complete(
-                systemPrompt = context.getString(R.string.ai_system_pause),
-                userPrompt = context.getString(
+                systemPrompt = AppLocale.wrap(context).getString(R.string.ai_system_pause),
+                userPrompt = AppLocale.wrap(context).getString(
                     R.string.ai_user_pause,
                     config?.rules?.joinToString().orEmpty().ifBlank { none },
                     config?.offlineActivities?.joinToString().orEmpty().ifBlank { none },
@@ -340,10 +341,10 @@ class ChallengeViewModel(
                 )
                 return@launch
             }
-            val none = context.getString(R.string.ai_none)
+            val none = AppLocale.wrap(context).getString(R.string.ai_none)
             val result = container.openAiClient.complete(
-                systemPrompt = context.getString(R.string.ai_system_reintro_check),
-                userPrompt = context.getString(
+                systemPrompt = AppLocale.wrap(context).getString(R.string.ai_system_reintro_check),
+                userPrompt = AppLocale.wrap(context).getString(
                     R.string.ai_user_reintro_check,
                     ReintroductionProtocolLogic.formatRulesForPrompt(rules).ifBlank { none },
                 ),
@@ -369,17 +370,17 @@ class ChallengeViewModel(
     }
 
     fun defaultRules(): List<String> = listOf(
-        context.getString(R.string.rule_example_1),
-        context.getString(R.string.rule_example_2),
-        context.getString(R.string.rule_example_3),
-        context.getString(R.string.rule_example_4),
+        AppLocale.wrap(context).getString(R.string.rule_example_1),
+        AppLocale.wrap(context).getString(R.string.rule_example_2),
+        AppLocale.wrap(context).getString(R.string.rule_example_3),
+        AppLocale.wrap(context).getString(R.string.rule_example_4),
     )
 
     fun defaultActivities(): List<String> = listOf(
-        context.getString(R.string.activity_example_1),
-        context.getString(R.string.activity_example_2),
-        context.getString(R.string.activity_example_3),
-        context.getString(R.string.activity_example_4),
-        context.getString(R.string.activity_example_5),
+        AppLocale.wrap(context).getString(R.string.activity_example_1),
+        AppLocale.wrap(context).getString(R.string.activity_example_2),
+        AppLocale.wrap(context).getString(R.string.activity_example_3),
+        AppLocale.wrap(context).getString(R.string.activity_example_4),
+        AppLocale.wrap(context).getString(R.string.activity_example_5),
     )
 }

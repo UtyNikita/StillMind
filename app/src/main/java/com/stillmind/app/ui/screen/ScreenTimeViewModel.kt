@@ -21,6 +21,7 @@ import com.stillmind.app.domain.TriggerReviewFacts
 import com.stillmind.app.domain.WeeklyReportCopy
 import com.stillmind.app.domain.WeeklyReportFacts
 import com.stillmind.app.domain.WeeklyReportTemplates
+import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.PermissionStatus
 import com.stillmind.app.widget.StillMindWidgetUpdater
 import kotlinx.coroutines.Dispatchers
@@ -180,23 +181,23 @@ class ScreenTimeViewModel(
             val checkIn = container.repository.todayCheckIn(today)
             val totalLabel = formatDuration(_uiState.value.todayTotalMs)
             val checkInLabel = when {
-                checkIn == null -> context.getString(R.string.checkin_none_short)
-                checkIn.keptRules -> context.getString(R.string.checkin_kept_short)
-                else -> context.getString(R.string.checkin_slipped_short)
+                checkIn == null -> AppLocale.wrap(context).getString(R.string.checkin_none_short)
+                checkIn.keptRules -> AppLocale.wrap(context).getString(R.string.checkin_kept_short)
+                else -> AppLocale.wrap(context).getString(R.string.checkin_slipped_short)
             }
             val fallbackStatus = when {
-                checkIn == null -> context.getString(R.string.review_fallback_none)
-                checkIn.keptRules -> context.getString(R.string.review_fallback_kept)
-                else -> context.getString(R.string.review_fallback_slipped)
+                checkIn == null -> AppLocale.wrap(context).getString(R.string.review_fallback_none)
+                checkIn.keptRules -> AppLocale.wrap(context).getString(R.string.review_fallback_kept)
+                else -> AppLocale.wrap(context).getString(R.string.review_fallback_slipped)
             }
             val facts = reviewFacts()
             val fallback = EveningReviewCopy.fallback(
-                baseFallback = context.getString(R.string.review_fallback, totalLabel, fallbackStatus),
+                baseFallback = AppLocale.wrap(context).getString(R.string.review_fallback, totalLabel, fallbackStatus),
                 triggerFallback = EveningReviewCopy.triggerFallback(
-                    template = context.getString(R.string.review_fallback_triggers),
+                    template = AppLocale.wrap(context).getString(R.string.review_fallback_triggers),
                     facts = facts,
                     suggestion = triggerSuggestion(),
-                    noneLabel = context.getString(R.string.ai_none),
+                    noneLabel = AppLocale.wrap(context).getString(R.string.ai_none),
                 ),
             )
             if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
@@ -207,16 +208,16 @@ class ScreenTimeViewModel(
                 )
                 return@launch
             }
-            val none = context.getString(R.string.ai_none)
+            val none = AppLocale.wrap(context).getString(R.string.ai_none)
             val top = _uiState.value.todayApps.take(5).joinToString { "${it.label} ${formatDuration(it.totalMs)}" }
                 .ifBlank { none }
             val limited = _uiState.value.todayApps.filter { it.limited }
                 .joinToString { "${it.label} ${formatDuration(it.totalMs)}" }
                 .ifBlank { none }
             val result = container.openAiClient.complete(
-                systemPrompt = context.getString(R.string.ai_system_review),
+                systemPrompt = AppLocale.wrap(context).getString(R.string.ai_system_review),
                 userPrompt = EveningReviewCopy.userPrompt(
-                    basePrompt = context.getString(
+                    basePrompt = AppLocale.wrap(context).getString(
                         R.string.ai_user_review,
                         totalLabel,
                         top,
@@ -224,8 +225,8 @@ class ScreenTimeViewModel(
                         checkInLabel,
                     ),
                     triggerSection = EveningReviewCopy.triggerSection(
-                        withTriggersTemplate = context.getString(R.string.ai_user_review_triggers),
-                        withoutTriggers = context.getString(R.string.ai_user_review_triggers_none),
+                        withTriggersTemplate = AppLocale.wrap(context).getString(R.string.ai_user_review_triggers),
+                        withoutTriggers = AppLocale.wrap(context).getString(R.string.ai_user_review_triggers_none),
                         facts = facts,
                         noneLabel = none,
                     ),
@@ -250,11 +251,11 @@ class ScreenTimeViewModel(
                 return@launch
             }
             val result = container.openAiClient.complete(
-                systemPrompt = context.getString(R.string.ai_system_weekly),
+                systemPrompt = AppLocale.wrap(context).getString(R.string.ai_system_weekly),
                 userPrompt = WeeklyReportCopy.userPrompt(
-                    template = context.getString(R.string.ai_user_weekly),
+                    template = AppLocale.wrap(context).getString(R.string.ai_user_weekly),
                     facts = facts,
-                    noneLabel = context.getString(R.string.ai_none),
+                    noneLabel = AppLocale.wrap(context).getString(R.string.ai_none),
                 ),
             )
             persistWeeklyReport(
@@ -276,14 +277,14 @@ class ScreenTimeViewModel(
 
     fun formatTrendDate(date: LocalDate): String {
         val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            .withLocale(context.resources.configuration.locales[0])
+            .withLocale(AppLocale.wrap(context).resources.configuration.locales[0])
         return date.format(formatter)
     }
 
     fun formatGeneratedAt(epochMs: Long): String {
         if (epochMs <= 0L) return ""
         val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-            .withLocale(context.resources.configuration.locales[0])
+            .withLocale(AppLocale.wrap(context).resources.configuration.locales[0])
         return Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).format(formatter)
     }
 
@@ -312,7 +313,7 @@ class ScreenTimeViewModel(
     }
 
     private suspend fun weeklyFacts(): WeeklyReportFacts {
-        val none = context.getString(R.string.ai_none)
+        val none = AppLocale.wrap(context).getString(R.string.ai_none)
         val today = LocalDate.now()
         val granted = PermissionStatus.hasUsageAccess(context)
         val minutes = if (granted) {
@@ -358,15 +359,15 @@ class ScreenTimeViewModel(
     }
 
     private fun weeklyTemplates(): WeeklyReportTemplates = WeeklyReportTemplates(
-        improvedDown = context.getString(R.string.weekly_fallback_improved_down),
-        improvedUp = context.getString(R.string.weekly_fallback_improved_up),
-        improvedFlat = context.getString(R.string.weekly_fallback_improved_flat),
-        improvedUnknown = context.getString(R.string.weekly_fallback_improved_unknown),
-        improvedNoScreen = context.getString(R.string.weekly_fallback_improved_no_screen),
-        patternWithTrigger = context.getString(R.string.weekly_fallback_pattern_trigger),
-        patternWithoutTrigger = context.getString(R.string.weekly_fallback_pattern_no_trigger),
-        focus = context.getString(R.string.weekly_fallback_focus),
-        noneLabel = context.getString(R.string.ai_none),
+        improvedDown = AppLocale.wrap(context).getString(R.string.weekly_fallback_improved_down),
+        improvedUp = AppLocale.wrap(context).getString(R.string.weekly_fallback_improved_up),
+        improvedFlat = AppLocale.wrap(context).getString(R.string.weekly_fallback_improved_flat),
+        improvedUnknown = AppLocale.wrap(context).getString(R.string.weekly_fallback_improved_unknown),
+        improvedNoScreen = AppLocale.wrap(context).getString(R.string.weekly_fallback_improved_no_screen),
+        patternWithTrigger = AppLocale.wrap(context).getString(R.string.weekly_fallback_pattern_trigger),
+        patternWithoutTrigger = AppLocale.wrap(context).getString(R.string.weekly_fallback_pattern_no_trigger),
+        focus = AppLocale.wrap(context).getString(R.string.weekly_fallback_focus),
+        noneLabel = AppLocale.wrap(context).getString(R.string.ai_none),
     )
 
     private fun snapshotBehaviorToday() {
@@ -389,16 +390,16 @@ class ScreenTimeViewModel(
 
     private fun formatHoursMinutes(hours: Int, minutes: Int): String {
         return if (hours > 0) {
-            context.getString(R.string.screen_hours_minutes, hours, minutes)
+            AppLocale.wrap(context).getString(R.string.screen_hours_minutes, hours, minutes)
         } else {
-            context.getString(R.string.screen_minutes_only, minutes)
+            AppLocale.wrap(context).getString(R.string.screen_minutes_only, minutes)
         }
     }
 
     private fun formatDelta(deltaPercent: Int?): String {
-        if (deltaPercent == null) return context.getString(R.string.screen_trends_delta_unavailable)
+        if (deltaPercent == null) return AppLocale.wrap(context).getString(R.string.screen_trends_delta_unavailable)
         val signed = if (deltaPercent > 0) "+$deltaPercent" else deltaPercent.toString()
-        return context.getString(R.string.screen_trends_delta, signed)
+        return AppLocale.wrap(context).getString(R.string.screen_trends_delta, signed)
     }
 
     private fun rangeDays(range: ScreenTimeRange): Int = when (range) {
@@ -426,14 +427,14 @@ class ScreenTimeViewModel(
     private fun reviewFacts(): TriggerReviewFacts {
         val today = container.triggerLogRepository.analyticsToday()
         val week = container.triggerLogRepository.analyticsLast7Days()
-        val none = context.getString(R.string.ai_none)
+        val none = AppLocale.wrap(context).getString(R.string.ai_none)
         val breakdownSource = if (today.total > 0) today else week
         return TriggerReviewFacts(
             todayCount = today.total,
             todayBreakdown = EveningReviewCopy.formatBreakdown(
                 counts = breakdownSource.counts,
                 labelFor = { triggerLabel(context, it) },
-                itemTemplate = context.getString(R.string.trigger_breakdown_item),
+                itemTemplate = AppLocale.wrap(context).getString(R.string.trigger_breakdown_item),
                 noneLabel = none,
             ),
             topTriggerLabel = week.topTrigger?.let { triggerLabel(context, it) }
@@ -446,9 +447,9 @@ class ScreenTimeViewModel(
         val top = container.triggerLogRepository.analyticsLast7Days().topTrigger
             ?: container.triggerLogRepository.analyticsToday().topTrigger
         return if (top != null) {
-            context.getString(triggerSuggestionRes(top))
+            AppLocale.wrap(context).getString(triggerSuggestionRes(top))
         } else {
-            context.getString(R.string.review_suggestion_generic)
+            AppLocale.wrap(context).getString(R.string.review_suggestion_generic)
         }
     }
 }

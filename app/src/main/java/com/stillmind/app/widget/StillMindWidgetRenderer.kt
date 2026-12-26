@@ -10,6 +10,7 @@ import android.widget.RemoteViews
 import com.stillmind.app.MainActivity
 import com.stillmind.app.R
 import com.stillmind.app.domain.StillMindWidgetDisplay
+import com.stillmind.app.util.AppLocale
 
 object StillMindWidgetRenderer {
     private const val COMPACT_MAX_WIDTH_DP = 180
@@ -29,8 +30,9 @@ object StillMindWidgetRenderer {
         display: StillMindWidgetDisplay,
         options: Bundle?,
     ): RemoteViews {
-        val views = RemoteViews(context.packageName, layoutFor(options))
-        views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_title))
+        val localized = AppLocale.wrap(context)
+        val views = RemoteViews(localized.packageName, layoutFor(options))
+        views.setTextViewText(R.id.widget_title, localized.getString(R.string.widget_title))
         views.setTextViewText(R.id.widget_challenge, display.challengeLabel)
         views.setProgressBar(
             R.id.widget_progress,
@@ -38,7 +40,7 @@ object StillMindWidgetRenderer {
             display.challengeProgress.coerceAtLeast(0),
             false,
         )
-        views.setContentDescription(R.id.widget_progress, context.getString(R.string.widget_progress_cd))
+        views.setContentDescription(R.id.widget_progress, localized.getString(R.string.widget_progress_cd))
         views.setTextViewText(R.id.widget_screen_time, display.screenTimeLabel)
         views.setTextViewText(R.id.widget_offline_text, display.alternativeTitle)
 
@@ -58,10 +60,10 @@ object StillMindWidgetRenderer {
             views.setTextViewText(R.id.widget_offline_count, switchesLabel)
         }
 
-        views.setContentDescription(R.id.widget_root, context.getString(R.string.widget_open_cd))
-        views.setContentDescription(R.id.widget_shuffle, context.getString(R.string.widget_shuffle_cd))
-        views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, appWidgetId))
-        views.setOnClickPendingIntent(R.id.widget_shuffle, shuffleIntent(context, appWidgetId))
+        views.setContentDescription(R.id.widget_root, localized.getString(R.string.widget_open_cd))
+        views.setContentDescription(R.id.widget_shuffle, localized.getString(R.string.widget_shuffle_cd))
+        views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(localized, appWidgetId))
+        views.setOnClickPendingIntent(R.id.widget_shuffle, shuffleIntent(localized, appWidgetId))
         return views
     }
 

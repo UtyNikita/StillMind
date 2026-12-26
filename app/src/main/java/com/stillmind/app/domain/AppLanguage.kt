@@ -1,11 +1,18 @@
 package com.stillmind.app.domain
 
+import java.util.Locale
+
 enum class AppLanguage(val languageTag: String?) {
     SYSTEM(null),
     RUSSIAN("ru"),
     ENGLISH("en"),
     GERMAN("de"),
     ;
+
+    fun resolveLocale(systemLocale: Locale): Locale {
+        val tag = languageTag ?: return systemLocale
+        return Locale.forLanguageTag(tag)
+    }
 
     companion object {
         fun fromLanguageTags(tags: String?): AppLanguage {

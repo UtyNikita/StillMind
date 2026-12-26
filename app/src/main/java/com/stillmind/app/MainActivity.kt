@@ -1,5 +1,6 @@
 package com.stillmind.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -15,6 +16,10 @@ import com.stillmind.app.worker.NotificationChannels
 
 class MainActivity : AppCompatActivity() {
     private var openNotificationsTick by mutableIntStateOf(0)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

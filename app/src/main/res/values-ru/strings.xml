@@ -195,7 +195,12 @@
     <string name="settings_api_section">OpenAI</string>
     <string name="settings_api_key">API-ключ</string>
     <string name="settings_api_key_hint">Ключ хранится только на устройстве</string>
+    <string name="settings_api_status_saved">Ключ OpenAI сохранён</string>
+    <string name="settings_api_status_missing">Не задан (демо-режим)</string>
+    <string name="settings_api_saved_mask">Сохранённый ключ: %1$s</string>
+    <string name="settings_api_replace_hint">Введите новый ключ, чтобы заменить сохранённый</string>
     <string name="settings_api_save">Сохранить ключ</string>
+    <string name="settings_api_replace">Заменить ключ</string>
     <string name="settings_api_clear">Удалить ключ</string>
     <string name="settings_api_check">Проверить ключ</string>
     <string name="settings_api_saved">Ключ сохранён</string>

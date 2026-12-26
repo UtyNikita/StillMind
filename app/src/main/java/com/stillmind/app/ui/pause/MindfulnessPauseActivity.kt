@@ -1,5 +1,6 @@
 package com.stillmind.app.ui.pause
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
@@ -37,6 +38,10 @@ class MindfulnessPauseActivity : AppCompatActivity() {
     private var quietHoursBadge by mutableStateOf<String?>(null)
     private var sessionResolved = false
     private var loggedTriggerId: String? = null
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

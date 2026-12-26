@@ -195,7 +195,12 @@
     <string name="settings_api_section">OpenAI</string>
     <string name="settings_api_key">API-Schlüssel</string>
     <string name="settings_api_key_hint">Der Schlüssel bleibt nur auf diesem Gerät</string>
+    <string name="settings_api_status_saved">OpenAI-Schlüssel gespeichert</string>
+    <string name="settings_api_status_missing">Nicht festgelegt (Demo-Modus)</string>
+    <string name="settings_api_saved_mask">Gespeicherter Schlüssel: %1$s</string>
+    <string name="settings_api_replace_hint">Neuen Schlüssel eingeben, um den gespeicherten zu ersetzen</string>
     <string name="settings_api_save">Schlüssel speichern</string>
+    <string name="settings_api_replace">Schlüssel ersetzen</string>
     <string name="settings_api_clear">Schlüssel löschen</string>
     <string name="settings_api_check">Schlüssel prüfen</string>
     <string name="settings_api_saved">Schlüssel gespeichert</string>

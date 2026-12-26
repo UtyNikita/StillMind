@@ -8,6 +8,7 @@ import com.stillmind.app.R
 import com.stillmind.app.domain.AlternativeCategory
 import com.stillmind.app.domain.DurationBucket
 import com.stillmind.app.domain.OfflineAlternative
+import com.stillmind.app.util.AppLocale
 
 @StringRes
 fun presetTitleRes(presetKey: String?): Int? = when (presetKey) {
@@ -32,7 +33,7 @@ fun alternativeTitle(item: OfflineAlternative): String {
 
 fun alternativeTitle(context: Context, item: OfflineAlternative): String {
     val res = presetTitleRes(item.presetKey)
-    return if (res != null) context.getString(res) else item.customTitle
+    return if (res != null) AppLocale.wrap(context).getString(res) else item.customTitle
 }
 
 @StringRes

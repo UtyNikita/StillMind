@@ -46,6 +46,7 @@ import com.stillmind.app.domain.ReintroductionProtocolLogic
 import com.stillmind.app.domain.ReintroductionReadiness
 import com.stillmind.app.domain.ServiceReintroductionRule
 import com.stillmind.app.ui.components.QuietCard
+import com.stillmind.app.util.AppLocale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -139,9 +140,10 @@ fun ReintroductionProtocolSection(
                 onClick = {
                     copyRulesToClipboard(context, viewModel.rulesSummary())
                     viewModel.markRulesCopied()
+                    val localized = AppLocale.wrap(context)
                     Toast.makeText(
-                        context,
-                        context.getString(R.string.reintro_copied),
+                        localized,
+                        localized.getString(R.string.reintro_copied),
                         Toast.LENGTH_SHORT,
                     ).show()
                 },
