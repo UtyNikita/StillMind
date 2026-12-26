@@ -8,13 +8,19 @@ import com.stillmind.app.R
 import com.stillmind.app.data.remote.AiCallResult
 import com.stillmind.app.domain.AiFallback
 import com.stillmind.app.domain.AppUsage
-import com.stillmind.app.domain.DayUsage
+import com.stillmind.app.domain.DailyScreenTimePoint
 import com.stillmind.app.domain.EveningReviewCopy
 import com.stillmind.app.domain.RelapseTrigger
+import com.stillmind.app.domain.ScreenTimeAnalytics
 import com.stillmind.app.domain.ScreenTimeFormatter
+import com.stillmind.app.domain.ScreenTimeHistoryLogic
+import com.stillmind.app.domain.ScreenTimePeriodSummary
 import com.stillmind.app.domain.TimeOfDayBucket
 import com.stillmind.app.domain.TriggerLogEntry
 import com.stillmind.app.domain.TriggerReviewFacts
+import com.stillmind.app.domain.WeeklyReportCopy
+import com.stillmind.app.domain.WeeklyReportFacts
+import com.stillmind.app.domain.WeeklyReportTemplates
 import com.stillmind.app.util.PermissionStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +28,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+enum class ScreenTimeRange {
+    DAYS_7,
+    DAYS_30,
+}
 
 data class ScreenTimeUiState(
     val usageGranted: Boolean = false,
     val todayApps: List<AppUsage> = emptyList(),
-    val week: List<DayUsage> = emptyList(),
     val todayTotalMs: Long = 0,
     val reviewLoading: Boolean = false,
     val reviewText: String = "",
@@ -40,6 +54,13 @@ data class ScreenTimeUiState(
     val triggerTopWeek: RelapseTrigger? = null,
     val triggerPeakTime: TimeOfDayBucket? = null,
     val triggerRecent: List<TriggerLogEntry> = emptyList(),
+    val trendRange: ScreenTimeRange = ScreenTimeRange.DAYS_7,
+    val trendSummary: ScreenTimePeriodSummary? = null,
+    val selectedTrendDate: LocalDate? = null,
+    val weeklyReportLoading: Boolean = false,
+    val weeklyReportText: String = "",
+    val weeklyReportFromAi: Boolean = false,
+    val weeklyReportGeneratedAt: Long = 0L,
 )
 
 class ScreenTimeViewModel(
@@ -50,6 +71,7 @@ class ScreenTimeViewModel(
     val uiState: StateFlow<ScreenTimeUiState> = _uiState
 
     init {
+        applyWeeklyReportSnapshot()
         viewModelScope.launch {
             container.triggerLogRepository.entries.collect {
                 applyTriggerSnapshot()
@@ -59,23 +81,75 @@ class ScreenTimeViewModel(
 
     fun refresh() {
         applyTriggerSnapshot()
+        applyWeeklyReportSnapshot()
         viewModelScope.launch {
             val granted = PermissionStatus.hasUsageAccess(context)
+            snapshotBehaviorToday()
             if (!granted) {
-                _uiState.value = _uiState.value.copy(usageGranted = false, todayApps = emptyList(), week = emptyList())
+                _uiState.value = _uiState.value.copy(
+                    usageGranted = false,
+                    todayApps = emptyList(),
+                    todayTotalMs = 0,
+                    trendSummary = null,
+                    selectedTrendDate = null,
+                )
                 return@launch
             }
             val limited = container.repository.challenge.first()?.limitedApps.orEmpty().toSet()
-            val (apps, week) = withContext(Dispatchers.IO) {
-                container.usageStatsReader.todayByApp(limited) to container.usageStatsReader.lastSevenDays()
+            val loaded = withContext(Dispatchers.IO) {
+                val apps = container.usageStatsReader.todayByApp(limited)
+                val liveMinutes = container.usageStatsReader.lastNDaysMinutes(ScreenTimeAnalytics.DAYS_30)
+                val merged = container.screenTimeHistory.mergeLive(liveMinutes)
+                Triple(apps, liveMinutes, merged)
             }
+            val today = LocalDate.now()
+            val observed = ScreenTimeHistoryLogic.observedDates(
+                live = loaded.second,
+                cached = loaded.third,
+                today = today,
+            )
+            val summary = ScreenTimeAnalytics.summarize(
+                today = today,
+                days = rangeDays(_uiState.value.trendRange),
+                minutesByDate = loaded.third,
+                observedDates = observed,
+            )
+            val selected = _uiState.value.selectedTrendDate
+                ?.takeIf { date -> summary.points.any { it.date == date } }
             _uiState.value = _uiState.value.copy(
                 usageGranted = true,
-                todayApps = apps,
-                week = week,
-                todayTotalMs = apps.sumOf { it.totalMs },
+                todayApps = loaded.first,
+                todayTotalMs = loaded.first.sumOf { it.totalMs },
+                trendSummary = summary,
+                selectedTrendDate = selected,
             )
         }
+    }
+
+    fun setTrendRange(range: ScreenTimeRange) {
+        val current = _uiState.value
+        if (current.trendRange == range) return
+        val today = LocalDate.now()
+        val minutes = container.screenTimeHistory.snapshot()
+        val summary = if (current.usageGranted) {
+            ScreenTimeAnalytics.summarize(
+                today = today,
+                days = rangeDays(range),
+                minutesByDate = minutes,
+                observedDates = minutes.keys,
+            )
+        } else {
+            null
+        }
+        _uiState.value = current.copy(
+            trendRange = range,
+            trendSummary = summary,
+            selectedTrendDate = null,
+        )
+    }
+
+    fun selectTrendDay(date: LocalDate?) {
+        _uiState.value = _uiState.value.copy(selectedTrendDate = date)
     }
 
     fun logTrigger(trigger: RelapseTrigger) {
@@ -162,13 +236,171 @@ class ScreenTimeViewModel(
         }
     }
 
+    fun generateWeeklyReport() {
+        _uiState.value = _uiState.value.copy(weeklyReportLoading = true)
+        viewModelScope.launch {
+            snapshotBehaviorToday()
+            val facts = weeklyFacts()
+            val fallback = WeeklyReportCopy.fallback(facts, weeklyTemplates())
+            if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
+                persistWeeklyReport(fallback, fromAi = false)
+                return@launch
+            }
+            val result = container.openAiClient.complete(
+                systemPrompt = context.getString(R.string.ai_system_weekly),
+                userPrompt = WeeklyReportCopy.userPrompt(
+                    template = context.getString(R.string.ai_user_weekly),
+                    facts = facts,
+                    noneLabel = context.getString(R.string.ai_none),
+                ),
+            )
+            persistWeeklyReport(
+                text = (result as? AiCallResult.Success)?.text ?: fallback,
+                fromAi = result is AiCallResult.Success,
+            )
+        }
+    }
+
     fun formatDuration(totalMs: Long): String {
         val (hours, minutes) = ScreenTimeFormatter.hoursAndMinutes(totalMs)
+        return formatHoursMinutes(hours, minutes)
+    }
+
+    fun formatMinutes(totalMinutes: Int): String {
+        val (hours, minutes) = ScreenTimeFormatter.hoursAndMinutesFromMinutes(totalMinutes)
+        return formatHoursMinutes(hours, minutes)
+    }
+
+    fun formatTrendDate(date: LocalDate): String {
+        val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(context.resources.configuration.locales[0])
+        return date.format(formatter)
+    }
+
+    fun formatGeneratedAt(epochMs: Long): String {
+        if (epochMs <= 0L) return ""
+        val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(context.resources.configuration.locales[0])
+        return Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).format(formatter)
+    }
+
+    fun selectedTrendPoint(): DailyScreenTimePoint? {
+        val selected = _uiState.value.selectedTrendDate ?: return null
+        return _uiState.value.trendSummary?.points?.firstOrNull { it.date == selected }
+    }
+
+    private fun persistWeeklyReport(text: String, fromAi: Boolean) {
+        val stored = container.weeklyReportRepository.save(text, fromAi)
+        _uiState.value = _uiState.value.copy(
+            weeklyReportLoading = false,
+            weeklyReportText = stored.text,
+            weeklyReportFromAi = stored.fromAi,
+            weeklyReportGeneratedAt = stored.generatedAtEpochMs,
+        )
+    }
+
+    private fun applyWeeklyReportSnapshot() {
+        val stored = container.weeklyReportRepository.snapshot() ?: return
+        _uiState.value = _uiState.value.copy(
+            weeklyReportText = stored.text,
+            weeklyReportFromAi = stored.fromAi,
+            weeklyReportGeneratedAt = stored.generatedAtEpochMs,
+        )
+    }
+
+    private suspend fun weeklyFacts(): WeeklyReportFacts {
+        val none = context.getString(R.string.ai_none)
+        val today = LocalDate.now()
+        val granted = PermissionStatus.hasUsageAccess(context)
+        val minutes = if (granted) {
+            withContext(Dispatchers.IO) {
+                val live = container.usageStatsReader.lastNDaysMinutes(ScreenTimeAnalytics.DAYS_14)
+                container.screenTimeHistory.mergeLive(live)
+            }
+        } else {
+            container.screenTimeHistory.snapshot()
+        }
+        val observed = minutes.keys
+        val week = ScreenTimeAnalytics.summarize(
+            today = today,
+            days = ScreenTimeAnalytics.DAYS_7,
+            minutesByDate = minutes,
+            observedDates = observed,
+        )
+        val topApps = if (granted) {
+            withContext(Dispatchers.IO) {
+                container.usageStatsReader.lastSevenDaysByApp().take(5)
+                    .joinToString { "${it.label} ${formatDuration(it.totalMs)}" }
+            }.ifBlank { none }
+        } else {
+            none
+        }
+        val behavior = container.dailyBehaviorHistory.last7Days()
+        val triggers = container.triggerLogRepository.analyticsLast7Days()
+        val trendLabel = formatDelta(week.deltaPercent)
+        val screenAvailable = granted || week.totalMinutes > 0
+        return WeeklyReportFacts(
+            totalLabel = formatMinutes(week.totalMinutes),
+            averageLabel = formatMinutes(week.averageMinutes),
+            trendLabel = trendLabel,
+            topAppsLabel = topApps,
+            pauseClosed = behavior.pauseClosed,
+            pauseContinued = behavior.pauseContinued,
+            alternativesCompleted = behavior.alternativesCompleted,
+            topTriggerLabel = triggers.topTrigger?.let { triggerLabel(context, it) },
+            peakTimeLabel = triggers.peakTimeOfDay?.let { timeOfDayLabel(context, it) },
+            screenTimeAvailable = screenAvailable,
+            trendDeltaPercent = week.deltaPercent,
+        )
+    }
+
+    private fun weeklyTemplates(): WeeklyReportTemplates = WeeklyReportTemplates(
+        improvedDown = context.getString(R.string.weekly_fallback_improved_down),
+        improvedUp = context.getString(R.string.weekly_fallback_improved_up),
+        improvedFlat = context.getString(R.string.weekly_fallback_improved_flat),
+        improvedUnknown = context.getString(R.string.weekly_fallback_improved_unknown),
+        improvedNoScreen = context.getString(R.string.weekly_fallback_improved_no_screen),
+        patternWithTrigger = context.getString(R.string.weekly_fallback_pattern_trigger),
+        patternWithoutTrigger = context.getString(R.string.weekly_fallback_pattern_no_trigger),
+        focus = context.getString(R.string.weekly_fallback_focus),
+        noneLabel = context.getString(R.string.ai_none),
+    )
+
+    private fun snapshotBehaviorToday() {
+        val pause = container.pauseSessionManager.snapshot()
+        val today = LocalDate.now()
+        if (pause.countersDate.isNotBlank()) {
+            runCatching { LocalDate.parse(pause.countersDate) }.getOrNull()?.let { date ->
+                container.dailyBehaviorHistory.recordPause(date, pause.preventedCount, pause.continuedCount)
+            }
+        } else {
+            container.dailyBehaviorHistory.recordPause(today, pause.preventedCount, pause.continuedCount)
+        }
+        val alternatives = container.offlineAlternativesStore.snapshot()
+        if (alternatives.completionsDate.isNotBlank()) {
+            runCatching { LocalDate.parse(alternatives.completionsDate) }.getOrNull()?.let { date ->
+                container.dailyBehaviorHistory.recordAlternatives(date, alternatives.todayCompleted)
+            }
+        }
+    }
+
+    private fun formatHoursMinutes(hours: Int, minutes: Int): String {
         return if (hours > 0) {
             context.getString(R.string.screen_hours_minutes, hours, minutes)
         } else {
             context.getString(R.string.screen_minutes_only, minutes)
         }
+    }
+
+    private fun formatDelta(deltaPercent: Int?): String {
+        if (deltaPercent == null) return context.getString(R.string.screen_trends_delta_unavailable)
+        val signed = if (deltaPercent > 0) "+$deltaPercent" else deltaPercent.toString()
+        return context.getString(R.string.screen_trends_delta, signed)
+    }
+
+    private fun rangeDays(range: ScreenTimeRange): Int = when (range) {
+        ScreenTimeRange.DAYS_7 -> ScreenTimeAnalytics.DAYS_7
+        ScreenTimeRange.DAYS_30 -> ScreenTimeAnalytics.DAYS_30
     }
 
     private fun applyTriggerSnapshot() {

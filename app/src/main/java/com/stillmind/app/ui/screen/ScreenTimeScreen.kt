@@ -2,20 +2,15 @@ package com.stillmind.app.ui.screen
 
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -23,9 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,7 +32,6 @@ import com.stillmind.app.ui.components.QuietCard
 import com.stillmind.app.ui.components.ScreenHeader
 import com.stillmind.app.ui.pause.MindfulnessPauseSettingsSection
 import com.stillmind.app.ui.pause.MindfulnessPauseViewModel
-import java.time.format.DateTimeFormatter
 
 @Composable
 fun ScreenTimeScreen(
@@ -82,15 +74,6 @@ fun ScreenTimeScreen(
 
         MindfulnessPauseSettingsSection(pauseViewModel)
 
-        if (!state.usageGranted) {
-            TriggerLogCard(
-                state = state,
-                onLog = viewModel::logTrigger,
-                onUndo = viewModel::undoLatestTrigger,
-                onClear = viewModel::clearTriggers,
-            )
-        }
-
         if (state.usageGranted) {
             QuietCard {
                 Text(stringResource(R.string.screen_today), style = MaterialTheme.typography.titleMedium)
@@ -126,46 +109,30 @@ fun ScreenTimeScreen(
                     }
                 }
             }
+        }
 
-            QuietCard {
-                Text(stringResource(R.string.screen_week), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(12.dp))
-                val max = (state.week.maxOfOrNull { it.totalMs } ?: 1L).coerceAtLeast(1L)
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(120.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    state.week.forEach { day ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            val fraction = (day.totalMs.toFloat() / max.toFloat()).coerceIn(0.04f, 1f)
-                            Box(
-                                modifier = Modifier
-                                    .width(18.dp)
-                                    .fillMaxHeight(fraction)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.primary),
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                stringResource(
-                                    R.string.screen_day_label,
-                                    day.date.format(DateTimeFormatter.ofPattern("dd.MM")),
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                    }
-                }
-            }
+        ScreenTimeTrendsCard(
+            state = state,
+            formatMinutes = viewModel::formatMinutes,
+            formatDate = viewModel::formatTrendDate,
+            onRangeSelected = viewModel::setTrendRange,
+            onDaySelected = viewModel::selectTrendDay,
+        )
 
-            TriggerLogCard(
-                state = state,
-                onLog = viewModel::logTrigger,
-                onUndo = viewModel::undoLatestTrigger,
-                onClear = viewModel::clearTriggers,
-            )
+        WeeklyReportCard(
+            state = state,
+            formatGeneratedAt = viewModel::formatGeneratedAt,
+            onGenerate = viewModel::generateWeeklyReport,
+        )
 
+        TriggerLogCard(
+            state = state,
+            onLog = viewModel::logTrigger,
+            onUndo = viewModel::undoLatestTrigger,
+            onClear = viewModel::clearTriggers,
+        )
+
+        if (state.usageGranted) {
             QuietCard {
                 Text(stringResource(R.string.screen_review_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(12.dp))

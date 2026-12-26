@@ -50,6 +50,15 @@ class StringResourcesParityTest {
         assertTrue(loadStrings("values").getValue("reintro_check_fallback_vague").contains("%1\$s"))
         assertTrue(loadStrings("values-ru").getValue("reintro_check_fallback_vague").contains("%2\$s"))
         assertTrue(loadStrings("values-de").getValue("reintro_check_fallback_vague").contains("%2\$s"))
+        assertTrue(loadStrings("values").getValue("ai_system_weekly").contains("English"))
+        assertTrue(loadStrings("values-ru").getValue("ai_system_weekly").contains("русск", ignoreCase = true))
+        assertTrue(loadStrings("values-de").getValue("ai_system_weekly").contains("Deutsch"))
+        assertTrue(loadStrings("values").getValue("ai_user_weekly").contains("%9\$s"))
+        assertTrue(loadStrings("values-ru").getValue("ai_user_weekly").contains("%9\$s"))
+        assertTrue(loadStrings("values-de").getValue("ai_user_weekly").contains("%9\$s"))
+        assertTrue(loadStrings("values").getValue("weekly_fallback_focus").contains("%3\$s"))
+        assertTrue(loadStrings("values-ru").getValue("weekly_fallback_focus").contains("%3\$s"))
+        assertTrue(loadStrings("values-de").getValue("weekly_fallback_focus").contains("%3\$s"))
     }
 
     private fun loadStrings(folder: String): Map<String, String> {

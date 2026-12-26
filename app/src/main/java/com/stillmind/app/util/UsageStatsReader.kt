@@ -4,6 +4,7 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import com.stillmind.app.domain.AppUsage
 import com.stillmind.app.domain.DayUsage
+import com.stillmind.app.domain.ScreenTimeAnalytics
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -15,16 +16,30 @@ class UsageStatsReader(private val context: Context) {
         return usageBetween(start, end, limitedPackages)
     }
 
-    fun lastSevenDays(): List<DayUsage> {
+    fun lastSevenDays(): List<DayUsage> = lastNDays(7)
+
+    fun lastNDays(days: Int): List<DayUsage> {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now()
-        return (6 downTo 0).map { offset ->
+        val window = days.coerceAtLeast(0)
+        return (window - 1 downTo 0).map { offset ->
             val date = today.minusDays(offset.toLong())
             val start = date.atStartOfDay(zone).toInstant().toEpochMilli()
             val end = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
             val total = usageBetween(start, end, emptySet()).sumOf { it.totalMs }
             DayUsage(date = date, totalMs = total)
         }
+    }
+
+    fun lastNDaysMinutes(days: Int): Map<LocalDate, Int> =
+        lastNDays(days).associate { it.date to ScreenTimeAnalytics.minutesFromMs(it.totalMs) }
+
+    fun lastSevenDaysByApp(): List<AppUsage> {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now()
+        val start = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = System.currentTimeMillis()
+        return usageBetween(start, end, emptySet())
     }
 
     private fun usageBetween(
