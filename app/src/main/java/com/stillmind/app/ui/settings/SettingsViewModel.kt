@@ -27,6 +27,7 @@ data class SettingsUiState(
     val reminders: ReminderSettings = ReminderSettings(),
     val listenerGranted: Boolean = false,
     val usageGranted: Boolean = false,
+    val accessibilityGranted: Boolean = false,
     val postGranted: Boolean = false,
     val checkingKey: Boolean = false,
     val message: String? = null,
@@ -58,6 +59,7 @@ class SettingsViewModel(
             hasApiKey = container.apiKeyStore.hasApiKey(),
             listenerGranted = PermissionStatus.hasNotificationListener(context),
             usageGranted = PermissionStatus.hasUsageAccess(context),
+            accessibilityGranted = PermissionStatus.hasMindfulnessAccessibility(context),
             postGranted = PermissionStatus.hasPostNotifications(context),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), extra.value)
@@ -184,6 +186,7 @@ class SettingsViewModel(
         extra.value = extra.value.copy(
             listenerGranted = PermissionStatus.hasNotificationListener(context),
             usageGranted = PermissionStatus.hasUsageAccess(context),
+            accessibilityGranted = PermissionStatus.hasMindfulnessAccessibility(context),
             postGranted = PermissionStatus.hasPostNotifications(context),
             language = AppLocale.current(),
         )

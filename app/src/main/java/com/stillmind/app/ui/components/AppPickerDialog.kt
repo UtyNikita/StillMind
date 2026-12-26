@@ -30,6 +30,7 @@ fun AppPickerDialog(
     initiallySelected: Set<String>,
     onDismiss: () -> Unit,
     onConfirm: (Set<String>) -> Unit,
+    title: String = stringResource(R.string.challenge_pick_apps),
 ) {
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(initiallySelected) }
@@ -41,7 +42,7 @@ fun AppPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.challenge_pick_apps)) },
+        title = { Text(title) },
         text = {
             Column {
                 OutlinedTextField(

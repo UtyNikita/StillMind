@@ -10,6 +10,7 @@ import android.os.Process
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.stillmind.app.service.MindfulnessAccessibilityService
 import com.stillmind.app.service.StillMindNotificationListener
 
 object PermissionStatus {
@@ -31,6 +32,18 @@ object PermissionStatus {
             context.packageName,
         )
         return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    fun hasMindfulnessAccessibility(context: Context): Boolean {
+        val enabled = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+        ).orEmpty()
+        val component = ComponentName(context, MindfulnessAccessibilityService::class.java)
+        return enabled.split(':').any { value ->
+            value.equals(component.flattenToString(), ignoreCase = true) ||
+                value.equals(component.flattenToShortString(), ignoreCase = true)
+        }
     }
 
     fun hasPostNotifications(context: Context): Boolean {

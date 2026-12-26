@@ -28,6 +28,7 @@ import com.stillmind.app.ui.challenge.ChallengeScreen
 import com.stillmind.app.ui.challenge.ChallengeViewModel
 import com.stillmind.app.ui.notifications.NotificationsScreen
 import com.stillmind.app.ui.notifications.NotificationsViewModel
+import com.stillmind.app.ui.pause.MindfulnessPauseViewModel
 import com.stillmind.app.ui.screen.ScreenTimeScreen
 import com.stillmind.app.ui.screen.ScreenTimeViewModel
 import com.stillmind.app.ui.settings.SettingsScreen
@@ -88,7 +89,8 @@ fun StillMindRoot(container: AppContainer) {
             }
             composable("screen") {
                 val vm: ScreenTimeViewModel = viewModel(factory = factory)
-                ScreenTimeScreen(vm)
+                val pauseVm: MindfulnessPauseViewModel = viewModel(factory = factory)
+                ScreenTimeScreen(vm, pauseVm)
             }
             composable("settings") {
                 val vm: SettingsViewModel = viewModel(factory = factory)

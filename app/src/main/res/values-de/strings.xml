@@ -124,6 +124,7 @@
     <string name="settings_permissions">Berechtigungen</string>
     <string name="settings_permission_notifications_listener">Zugriff auf Mitteilungen</string>
     <string name="settings_permission_usage">Nutzungsdaten</string>
+    <string name="settings_permission_accessibility">Bedienungshilfe für die Achtsamkeitspause</string>
     <string name="settings_permission_post">Mitteilungen anzeigen</string>
     <string name="settings_permission_on">Ein</string>
     <string name="settings_permission_off">Aus</string>
@@ -177,4 +178,30 @@
     <string name="checkin_kept_short">Regeln eingehalten</string>
     <string name="checkin_slipped_short">Ausrutscher</string>
     <string name="checkin_none_short">noch nicht eingecheckt</string>
+
+    <string name="pause_title">Achtsamkeitspause</string>
+    <string name="pause_subtitle">Ein kurzer Atemzug, bevor eine ablenkende App öffnet</string>
+    <string name="pause_enabled">Pause vor ausgewählten Apps</string>
+    <string name="pause_accessibility_on">Bedienungshilfe ist an</string>
+    <string name="pause_accessibility_off">Bedienungshilfe ist aus</string>
+    <string name="pause_open_accessibility">Bedienungshilfen öffnen</string>
+    <string name="pause_restricted_settings">Wenn diese APK nicht aus dem Play Store stammt, kann Android den Schalter sperren. Öffne die App-Info von StillMind, wähle „Eingeschränkte Einstellungen zulassen“ und aktiviere dann den Dienst.</string>
+    <string name="pause_apps_title">Apps mit Pause</string>
+    <string name="pause_pick_apps">Apps wählen</string>
+    <string name="pause_no_apps">Keine Apps gewählt — es wird nichts pausiert</string>
+    <string name="pause_duration_title">Pausenlänge</string>
+    <string name="pause_duration_seconds">%1$d s</string>
+    <string name="pause_today_title">Heute</string>
+    <string name="pause_today_intercepted">Pausierte Öffnungen: %1$d</string>
+    <string name="pause_today_saved">Stattdessen geschlossen: %1$d</string>
+    <string name="pause_today_continued">Bewusst geöffnet: %1$d</string>
+    <string name="pause_prompt">Atme tief durch. Willst du %1$s wirklich öffnen?</string>
+    <string name="pause_attempt">Versuch Nr. %1$d heute</string>
+    <string name="pause_countdown">%1$d…</string>
+    <string name="pause_ready">Du kannst jetzt wählen</string>
+    <string name="pause_close">Schließen</string>
+    <string name="pause_open_5">Für 5 Min. öffnen</string>
+    <string name="pause_open_15">Für 15 Min. öffnen</string>
+    <string name="pause_breathe">Atme langsam</string>
+    <string name="pause_accessibility_description">Erkennt, wenn eine gewählte App in den Vordergrund kommt, damit StillMind eine kurze Pause anbieten kann. Bildschirminhalte werden nicht gelesen.</string>
 </resources>

@@ -37,10 +37,15 @@ import com.stillmind.app.R
 import com.stillmind.app.ui.components.PermissionBanner
 import com.stillmind.app.ui.components.QuietCard
 import com.stillmind.app.ui.components.ScreenHeader
+import com.stillmind.app.ui.pause.MindfulnessPauseSettingsSection
+import com.stillmind.app.ui.pause.MindfulnessPauseViewModel
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun ScreenTimeScreen(viewModel: ScreenTimeViewModel) {
+fun ScreenTimeScreen(
+    viewModel: ScreenTimeViewModel,
+    pauseViewModel: MindfulnessPauseViewModel,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -74,6 +79,8 @@ fun ScreenTimeScreen(viewModel: ScreenTimeViewModel) {
             granted = state.usageGranted,
             onAction = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
         )
+
+        MindfulnessPauseSettingsSection(pauseViewModel)
 
         if (state.usageGranted) {
             QuietCard {
