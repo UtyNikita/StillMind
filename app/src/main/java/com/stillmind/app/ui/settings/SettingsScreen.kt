@@ -1,7 +1,10 @@
 package com.stillmind.app.ui.settings
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,14 +17,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -180,15 +186,63 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
         }
 
-        Text(
-            text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp, bottom = 8.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        QuietCard {
+            Text(stringResource(R.string.settings_updates_section), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = viewModel::checkForUpdates,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !state.checkingUpdate,
+            ) {
+                if (state.checkingUpdate) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.settings_checking_updates))
+                } else {
+                    Text(stringResource(R.string.settings_check_updates))
+                }
+            }
+            state.updateStatus?.let { status ->
+                Spacer(Modifier.height(8.dp))
+                Text(status, color = MaterialTheme.colorScheme.primary)
+            }
+            state.updateNotes?.let { notes ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    notes,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            state.updateDownloadUrl?.let { downloadUrl ->
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = {
+                        if (!openHttpsUrl(context, downloadUrl)) viewModel.onUpdateLinkFailed()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.settings_download_apk)) }
+            }
+            val releasePageUrl = state.updateReleasePageUrl
+            if (releasePageUrl != null && releasePageUrl != state.updateDownloadUrl) {
+                Spacer(Modifier.height(4.dp))
+                TextButton(
+                    onClick = {
+                        if (!openHttpsUrl(context, releasePageUrl)) viewModel.onUpdateLinkFailed()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.settings_open_release)) }
+            }
+        }
     }
 
     editing?.let { which ->
@@ -232,5 +286,16 @@ private fun PermissionLine(title: String, granted: Boolean, onClick: () -> Unit)
         OutlinedButton(onClick = onClick) {
             Text(if (granted) stringResource(R.string.settings_open) else stringResource(R.string.settings_grant))
         }
+    }
+}
+
+private fun openHttpsUrl(context: Context, url: String): Boolean {
+    return try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: Exception) {
+        false
     }
 }

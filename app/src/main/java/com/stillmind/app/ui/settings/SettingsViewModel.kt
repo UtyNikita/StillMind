@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stillmind.app.AppContainer
+import com.stillmind.app.BuildConfig
 import com.stillmind.app.R
 import com.stillmind.app.data.prefs.SecureApiKeyStore
 import com.stillmind.app.data.remote.AiCallResult
 import com.stillmind.app.domain.ReminderSettings
+import com.stillmind.app.domain.UpdateCheckResult
 import com.stillmind.app.util.PermissionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +28,11 @@ data class SettingsUiState(
     val postGranted: Boolean = false,
     val checkingKey: Boolean = false,
     val message: String? = null,
+    val checkingUpdate: Boolean = false,
+    val updateStatus: String? = null,
+    val updateDownloadUrl: String? = null,
+    val updateReleasePageUrl: String? = null,
+    val updateNotes: String? = null,
 )
 
 class SettingsViewModel(
@@ -110,6 +117,56 @@ class SettingsViewModel(
             container.settingsStore.setDigestTime(hour, minute)
             container.reminderScheduler.rescheduleAll()
         }
+    }
+
+    fun checkForUpdates() {
+        if (extra.value.checkingUpdate) return
+        extra.value = extra.value.copy(
+            checkingUpdate = true,
+            updateStatus = context.getString(R.string.settings_checking_updates),
+            updateDownloadUrl = null,
+            updateReleasePageUrl = null,
+            updateNotes = null,
+        )
+        viewModelScope.launch {
+            val result = container.githubReleasesClient.checkForUpdate(BuildConfig.VERSION_NAME)
+            extra.value = when (result) {
+                is UpdateCheckResult.Available -> extra.value.copy(
+                    checkingUpdate = false,
+                    updateStatus = context.getString(R.string.settings_update_available, result.latestTag),
+                    updateDownloadUrl = result.downloadUrl,
+                    updateReleasePageUrl = result.releasePageUrl,
+                    updateNotes = result.notes?.take(280),
+                )
+                UpdateCheckResult.UpToDate -> extra.value.copy(
+                    checkingUpdate = false,
+                    updateStatus = context.getString(R.string.settings_up_to_date),
+                    updateDownloadUrl = null,
+                    updateReleasePageUrl = null,
+                    updateNotes = null,
+                )
+                UpdateCheckResult.NoReleases -> extra.value.copy(
+                    checkingUpdate = false,
+                    updateStatus = context.getString(R.string.settings_no_releases),
+                    updateDownloadUrl = null,
+                    updateReleasePageUrl = null,
+                    updateNotes = null,
+                )
+                UpdateCheckResult.Failed -> extra.value.copy(
+                    checkingUpdate = false,
+                    updateStatus = context.getString(R.string.settings_update_network_error),
+                    updateDownloadUrl = null,
+                    updateReleasePageUrl = null,
+                    updateNotes = null,
+                )
+            }
+        }
+    }
+
+    fun onUpdateLinkFailed() {
+        extra.value = extra.value.copy(
+            updateStatus = context.getString(R.string.settings_open_link_failed),
+        )
     }
 
     fun refreshPermissions() {
