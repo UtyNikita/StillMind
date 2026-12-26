@@ -22,6 +22,7 @@ import com.stillmind.app.domain.WeeklyReportCopy
 import com.stillmind.app.domain.WeeklyReportFacts
 import com.stillmind.app.domain.WeeklyReportTemplates
 import com.stillmind.app.util.PermissionStatus
+import com.stillmind.app.widget.StillMindWidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -93,6 +94,7 @@ class ScreenTimeViewModel(
                     trendSummary = null,
                     selectedTrendDate = null,
                 )
+                StillMindWidgetUpdater.requestUpdate(context)
                 return@launch
             }
             val limited = container.repository.challenge.first()?.limitedApps.orEmpty().toSet()
@@ -123,6 +125,7 @@ class ScreenTimeViewModel(
                 trendSummary = summary,
                 selectedTrendDate = selected,
             )
+            StillMindWidgetUpdater.requestUpdate(context)
         }
     }
 

@@ -13,6 +13,7 @@ import com.stillmind.app.domain.ReminderSettings
 import com.stillmind.app.domain.UpdateCheckResult
 import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.PermissionStatus
+import com.stillmind.app.widget.StillMindWidgetUpdater
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -180,6 +181,7 @@ class SettingsViewModel(
     fun setLanguage(language: AppLanguage) {
         extra.value = extra.value.copy(language = language)
         AppLocale.apply(language)
+        StillMindWidgetUpdater.requestUpdate(context)
     }
 
     fun refreshPermissions() {

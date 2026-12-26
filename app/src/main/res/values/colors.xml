@@ -2,4 +2,12 @@
 <resources>
     <color name="ic_launcher_background">#3F5C54</color>
     <color name="ic_launcher_foreground">#F6F4F0</color>
+
+    <color name="widget_background">#FFFCF8</color>
+    <color name="widget_ink">#2C2A27</color>
+    <color name="widget_secondary">#6B6560</color>
+    <color name="widget_accent">#3F5C54</color>
+    <color name="widget_pill_background">#D7E3DD</color>
+    <color name="widget_pill_text">#2C2A27</color>
+    <color name="widget_progress_track">#E7E1D8</color>
 </resources>

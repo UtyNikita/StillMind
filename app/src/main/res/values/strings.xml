@@ -427,4 +427,28 @@
     <string name="reintro_check_fallback_closing">Keep only the services with a clear operating procedure.</string>
     <string name="ai_system_reintro_check">You are a calm digital-minimalism coach. Reply in English. Review the person\'s reintroduction rules after a 30-day detox. Point out vague rules such as use less, and praise concrete operating procedures such as 19:00–19:30 on a laptop. If a service is not the best way to get its value, suggest leaving it out. No shame and no gamification. 4–7 sentences.</string>
     <string name="ai_user_reintro_check">Review these reintroduction rules:\n%1$s</string>
+
+    <string name="widget_label">StillMind</string>
+    <string name="widget_title">StillMind</string>
+    <string name="widget_description">Challenge day, today\'s screen time, Quiet Hours, and a calm offline suggestion.</string>
+    <string name="widget_challenge_header">Challenge</string>
+    <string name="widget_challenge_start">Start 30-day challenge</string>
+    <string name="widget_challenge_day">Day %1$d / %2$d</string>
+    <string name="widget_challenge_completed">%1$d/%2$d Completed</string>
+    <string name="widget_screen_header">Screen time</string>
+    <string name="widget_screen_missing">—</string>
+    <string name="widget_screen_hours_minutes">%1$d h %2$d m</string>
+    <string name="widget_screen_minutes_only">%1$d m</string>
+    <string name="widget_quiet_until">Quiet until %1$s</string>
+    <string name="widget_offline_header">Offline</string>
+    <string name="widget_offline_empty">Add a calm offline alternative in StillMind</string>
+    <string name="widget_offline_switches">%1$d offline today</string>
+    <string name="widget_shuffle">Shuffle</string>
+    <string name="widget_shuffle_cd">Show another offline alternative</string>
+    <string name="widget_open_cd">Open StillMind</string>
+    <string name="widget_progress_cd">Challenge progress</string>
+    <string name="widget_preview_challenge">Day 5 / 30</string>
+    <string name="widget_preview_screen">1 h 42 m</string>
+    <string name="widget_preview_quiet">Quiet until 13:00</string>
+    <string name="widget_preview_offline">Read 5 pages of a book</string>
 </resources>

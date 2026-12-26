@@ -427,4 +427,28 @@
     <string name="reintro_check_fallback_closing">Behalte nur Dienste mit einer klaren Nutzungsregel.</string>
     <string name="ai_system_reintro_check">Du bist ein ruhiger Coach für digitalen Minimalismus. Antworte auf Deutsch. Prüfe die Wiedereinführungsregeln nach einem 30-Tage-Detox. Weise auf vage Regeln wie weniger nutzen hin und würdige konkrete Abläufe wie 19:00–19:30 am Laptop. Wenn ein Dienst nicht der beste Weg zu seinem Wert ist, schlage vor, ihn wegzulassen. Ohne Scham und ohne Gamification. 4–7 Sätze.</string>
     <string name="ai_user_reintro_check">Prüfe diese Wiedereinführungsregeln:\n%1$s</string>
+
+    <string name="widget_label">StillMind</string>
+    <string name="widget_title">StillMind</string>
+    <string name="widget_description">Challenge-Tag, heutige Bildschirmzeit, Ruhezeiten und ein ruhiger Offline-Vorschlag.</string>
+    <string name="widget_challenge_header">Challenge</string>
+    <string name="widget_challenge_start">30-Tage-Challenge starten</string>
+    <string name="widget_challenge_day">Tag %1$d / %2$d</string>
+    <string name="widget_challenge_completed">%1$d/%2$d Abgeschlossen</string>
+    <string name="widget_screen_header">Bildschirmzeit</string>
+    <string name="widget_screen_missing">—</string>
+    <string name="widget_screen_hours_minutes">%1$d Std. %2$d Min.</string>
+    <string name="widget_screen_minutes_only">%1$d Min.</string>
+    <string name="widget_quiet_until">Ruhe bis %1$s</string>
+    <string name="widget_offline_header">Offline</string>
+    <string name="widget_offline_empty">Füge in StillMind eine ruhige Offline-Alternative hinzu</string>
+    <string name="widget_offline_switches">%1$d offline heute</string>
+    <string name="widget_shuffle">Andere</string>
+    <string name="widget_shuffle_cd">Eine andere Offline-Alternative zeigen</string>
+    <string name="widget_open_cd">StillMind öffnen</string>
+    <string name="widget_progress_cd">Challenge-Fortschritt</string>
+    <string name="widget_preview_challenge">Tag 5 / 30</string>
+    <string name="widget_preview_screen">1 Std. 42 Min.</string>
+    <string name="widget_preview_quiet">Ruhe bis 13:00</string>
+    <string name="widget_preview_offline">5 Seiten eines Buches lesen</string>
 </resources>

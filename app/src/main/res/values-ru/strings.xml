@@ -427,4 +427,28 @@
     <string name="reintro_check_fallback_closing">Оставляйте только сервисы с ясным порядком использования.</string>
     <string name="ai_system_reintro_check">Ты спокойный коуч цифрового минимализма. Отвечай по-русски. Разбери правила возврата сервисов после 30-дневного детокса. Укажи на расплывчатые формулировки вроде «пользоваться меньше» и отметь конкретные порядки вроде «19:00–19:30 на ноутбуке». Если сервис не лучший способ получить ценность, предложи оставить его за бортом. Без стыда и без геймификации. 4–7 предложений.</string>
     <string name="ai_user_reintro_check">Разбери эти правила возврата:\n%1$s</string>
+
+    <string name="widget_label">StillMind</string>
+    <string name="widget_title">StillMind</string>
+    <string name="widget_description">День челленджа, экранное время за сегодня, тихие часы и спокойная офлайн-подсказка.</string>
+    <string name="widget_challenge_header">Челлендж</string>
+    <string name="widget_challenge_start">Начать 30-дневный челлендж</string>
+    <string name="widget_challenge_day">День %1$d / %2$d</string>
+    <string name="widget_challenge_completed">%1$d/%2$d Завершено</string>
+    <string name="widget_screen_header">Экран</string>
+    <string name="widget_screen_missing">—</string>
+    <string name="widget_screen_hours_minutes">%1$d ч %2$d м</string>
+    <string name="widget_screen_minutes_only">%1$d м</string>
+    <string name="widget_quiet_until">Тихо до %1$s</string>
+    <string name="widget_offline_header">Офлайн</string>
+    <string name="widget_offline_empty">Добавьте спокойную офлайн-альтернативу в StillMind</string>
+    <string name="widget_offline_switches">%1$d офлайн сегодня</string>
+    <string name="widget_shuffle">Другая</string>
+    <string name="widget_shuffle_cd">Показать другую офлайн-альтернативу</string>
+    <string name="widget_open_cd">Открыть StillMind</string>
+    <string name="widget_progress_cd">Прогресс челленджа</string>
+    <string name="widget_preview_challenge">День 5 / 30</string>
+    <string name="widget_preview_screen">1 ч 42 м</string>
+    <string name="widget_preview_quiet">Тихо до 13:00</string>
+    <string name="widget_preview_offline">Прочитать 5 страниц книги</string>
 </resources>
