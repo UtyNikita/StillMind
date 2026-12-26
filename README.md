@@ -28,11 +28,45 @@
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`. Текущую версию можно посмотреть внизу экрана Настройки.
 
+Локальная release-сборка без ключа даёт неподписанный APK. Для подписанного APK задайте переменные окружения `SIGNING_KEYSTORE_PATH`, `SIGNING_KEYSTORE_PASSWORD`, `SIGNING_KEY_ALIAS` и `SIGNING_KEY_PASSWORD`, затем выполните `./gradlew assembleRelease`. Готовый файл: `app/build/outputs/apk/release/app-release.apk`.
+
+## Подпись релизного APK
+
+Постоянный ключ нужен, чтобы новые APK ставились поверх предыдущих и Google Play Protect не блокировал сборку из-за случайного debug-ключа. Keystore создаётся один раз и хранится вне репозитория. Файлы `*.jks` и `*.keystore` в git не попадают.
+
+1. Создайте keystore (запомните пароли и alias, сохраните файл в надёжном месте):
+
+```bash
+keytool -genkeypair -v \
+  -keystore stillmind-release.jks \
+  -alias stillmind \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 10000
+```
+
+2. Закодируйте keystore в base64 одной строкой:
+
+```bash
+base64 -w 0 stillmind-release.jks > stillmind-release.jks.b64
+```
+
+На macOS: `base64 -i stillmind-release.jks | tr -d '\n' > stillmind-release.jks.b64`.
+
+3. В репозитории GitHub откройте **Settings → Secrets and variables → Actions** и добавьте секреты:
+
+- `SIGNING_KEY_BASE64` — содержимое файла `stillmind-release.jks.b64`
+- `SIGNING_KEYSTORE_PASSWORD` — пароль хранилища
+- `SIGNING_KEY_ALIAS` — alias ключа, например `stillmind`
+- `SIGNING_KEY_PASSWORD` — пароль ключа (часто совпадает с паролем хранилища)
+
+После этого workflow на `main` и при ручном запуске собирает подписанный `StillMind-v1.0.<номер>.apk` и публикует GitHub Release `v1.0.<номер>`. Пока секреты не заданы (в том числе на pull request), CI по-прежнему собирает debug APK.
+
 ## Установка на Pixel
 
-1. Скачайте артефакт `StillMind-v1.0.<номер>-debug-apk` из GitHub Actions (внутри файл `StillMind-v1.0.<номер>-debug.apk`) или соберите APK локально.
+1. Скачайте APK из GitHub Release `v1.0.<номер>` (файл `StillMind-v1.0.<номер>.apk`) или артефакт Actions. Пока секреты подписи не заданы, используйте артефакт `StillMind-v1.0.<номер>-debug-apk` (внутри файл `StillMind-v1.0.<номер>-debug.apk`) или соберите APK локально.
 2. Разрешите установку из неизвестных источников для файлового менеджера / браузера.
-3. Откройте APK и установите StillMind. Более новый `versionCode` ставится поверх предыдущей сборки.
+3. Откройте APK и установите StillMind. Более новый `versionCode` ставится поверх предыдущей сборки, если APK подписан тем же ключом.
 4. В приложении выдайте доступ к уведомлениям и статистике использования, на Android 13+ разрешите показ уведомлений.
 5. При желании сохраните ключ OpenAI в Настройках и нажмите «Проверить ключ». Без ключа работает демо-режим.
 

@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,17 +33,77 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest -PbuildNumber=${{ github.run_number }} --stacktrace
 
+      - name: Check signing secrets
+        id: signing
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -n "$SIGNING_KEY_BASE64" ] && [ -n "$SIGNING_KEYSTORE_PASSWORD" ] && [ -n "$SIGNING_KEY_ALIAS" ] && [ -n "$SIGNING_KEY_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decode signing keystore
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/stillmind-release.jks"
+          printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "SIGNING_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Assemble signed release APK
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease -PbuildNumber=${{ github.run_number }} --stacktrace
+
       - name: Assemble debug APK
+        if: steps.signing.outputs.enabled != 'true'
         run: ./gradlew assembleDebug -PbuildNumber=${{ github.run_number }} --stacktrace
 
       - name: Rename numbered APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/StillMind-v1.0.${{ github.run_number }}-debug.apk"
+          if [ "${{ steps.signing.outputs.enabled }}" = "true" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "dist/StillMind-v1.0.${{ github.run_number }}.apk"
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk "dist/StillMind-v1.0.${{ github.run_number }}-debug.apk"
+          fi
+
+      - name: Upload release APK
+        if: steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: StillMind-v1.0.${{ github.run_number }}-release-apk
+          path: dist/StillMind-v1.0.${{ github.run_number }}.apk
+          if-no-files-found: error
 
       - name: Upload debug APK
+        if: steps.signing.outputs.enabled != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: StillMind-v1.0.${{ github.run_number }}-debug-apk
           path: dist/StillMind-v1.0.${{ github.run_number }}-debug.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: steps.signing.outputs.enabled == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" \
+            "dist/StillMind-v1.0.${{ github.run_number }}.apk" \
+            --title "StillMind v1.0.${{ github.run_number }}" \
+            --notes "Подписанный релиз StillMind v1.0.${{ github.run_number }}."
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/stillmind-release.jks"
