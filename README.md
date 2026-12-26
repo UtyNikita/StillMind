@@ -34,7 +34,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`. Текущую версию м
 
 Постоянный ключ нужен, чтобы новые APK ставились поверх предыдущих и Google Play Protect не блокировал сборку из-за случайного debug-ключа. Keystore создаётся один раз и хранится вне репозитория. Файлы `*.jks` и `*.keystore` в git не попадают.
 
-1. Создайте keystore (запомните пароли и alias, сохраните файл в надёжном месте):
+1. Создайте keystore (запомните пароль и alias, сохраните файл в надёжном месте). Современный `keytool` пишет PKCS12: пароль ключа должен совпадать с паролем хранилища.
 
 ```bash
 keytool -genkeypair -v \
@@ -58,7 +58,7 @@ base64 -w 0 stillmind-release.jks > stillmind-release.jks.b64
 - `SIGNING_KEY_BASE64` — содержимое файла `stillmind-release.jks.b64`
 - `SIGNING_KEYSTORE_PASSWORD` — пароль хранилища
 - `SIGNING_KEY_ALIAS` — alias ключа, например `stillmind`
-- `SIGNING_KEY_PASSWORD` — пароль ключа (часто совпадает с паролем хранилища)
+- `SIGNING_KEY_PASSWORD` — пароль ключа; для PKCS12 укажите тот же пароль, что и у хранилища
 
 После этого workflow на `main` и при ручном запуске собирает подписанный `StillMind-v1.0.<номер>.apk` и публикует GitHub Release `v1.0.<номер>`. Пока секреты не заданы (в том числе на pull request), CI по-прежнему собирает debug APK.
 
