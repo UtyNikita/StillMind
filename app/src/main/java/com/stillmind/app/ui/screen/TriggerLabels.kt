@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import com.stillmind.app.R
 import com.stillmind.app.domain.RelapseTrigger
 import com.stillmind.app.domain.TimeOfDayBucket
+import com.stillmind.app.util.AppLocale
 
 @StringRes
 fun triggerLabelRes(trigger: RelapseTrigger): Int = when (trigger) {
@@ -38,7 +39,7 @@ fun timeOfDayLabelRes(bucket: TimeOfDayBucket): Int = when (bucket) {
 fun triggerLabel(trigger: RelapseTrigger): String = stringResource(triggerLabelRes(trigger))
 
 fun triggerLabel(context: Context, trigger: RelapseTrigger): String =
-    context.getString(triggerLabelRes(trigger))
+    AppLocale.wrap(context).getString(triggerLabelRes(trigger))
 
 fun timeOfDayLabel(context: Context, bucket: TimeOfDayBucket): String =
-    context.getString(timeOfDayLabelRes(bucket))
+    AppLocale.wrap(context).getString(timeOfDayLabelRes(bucket))

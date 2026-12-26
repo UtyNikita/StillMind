@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -48,7 +49,9 @@ fun StillMindRoot(
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
-    val factory = StillMindViewModelFactory(container, context.applicationContext)
+    val factory = remember(container) {
+        StillMindViewModelFactory(container, context.applicationContext)
+    }
     val destinations = listOf(
         Dest("challenge", R.string.nav_challenge, Icons.Outlined.DateRange),
         Dest("notifications", R.string.nav_notifications, Icons.Outlined.Notifications),

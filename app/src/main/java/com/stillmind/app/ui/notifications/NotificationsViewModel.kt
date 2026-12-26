@@ -17,6 +17,7 @@ import com.stillmind.app.domain.QuietHoursLogic
 import com.stillmind.app.domain.QuietHoursSettings
 import com.stillmind.app.domain.QuietHoursStatus
 import com.stillmind.app.domain.QuietHoursWindow
+import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.InstalledApps
 import com.stillmind.app.util.PermissionStatus
 import com.stillmind.app.widget.StillMindWidgetUpdater
@@ -133,12 +134,12 @@ class NotificationsViewModel(
         viewModelScope.launch {
             val result = container.digestRunner.run(
                 manual = true,
-                copy = DigestCopyFactory.from(context),
+                copy = DigestCopyFactory.from(AppLocale.wrap(context)),
             )
             extra.value = extra.value.copy(
                 digestLoading = false,
                 digestStatus = if (result is DigestRunResult.Empty) {
-                    context.getString(R.string.digest_empty_manual)
+                    AppLocale.wrap(context).getString(R.string.digest_empty_manual)
                 } else {
                     null
                 },

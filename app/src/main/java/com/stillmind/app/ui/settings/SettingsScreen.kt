@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -109,19 +111,34 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
+            ApiKeyStatus(
+                hasApiKey = state.hasApiKey,
+                mask = state.apiKeyMask,
+            )
             if (!state.hasApiKey) {
+                Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.settings_demo_mode),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(8.dp))
             }
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = state.apiKeyDraft,
                 onValueChange = viewModel::onApiKeyDraftChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.settings_api_key)) },
-                placeholder = { Text(stringResource(R.string.settings_api_key_hint)) },
+                placeholder = {
+                    Text(
+                        stringResource(
+                            if (state.hasApiKey) {
+                                R.string.settings_api_replace_hint
+                            } else {
+                                R.string.settings_api_key_hint
+                            },
+                        ),
+                    )
+                },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
             )
@@ -130,7 +147,13 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 onClick = viewModel::saveApiKey,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.apiKeyDraft.isNotBlank(),
-            ) { Text(stringResource(R.string.settings_api_save)) }
+            ) {
+                Text(
+                    stringResource(
+                        if (state.hasApiKey) R.string.settings_api_replace else R.string.settings_api_save,
+                    ),
+                )
+            }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = viewModel::checkApiKey,
@@ -291,6 +314,42 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 editing = null
             },
         )
+    }
+}
+
+@Composable
+private fun ApiKeyStatus(hasApiKey: Boolean, mask: String?) {
+    val background = if (hasApiKey) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val titleColor = if (hasApiKey) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(background, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = stringResource(
+                if (hasApiKey) R.string.settings_api_status_saved else R.string.settings_api_status_missing,
+            ),
+            style = MaterialTheme.typography.titleSmall,
+            color = titleColor,
+        )
+        if (hasApiKey && !mask.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.settings_api_saved_mask, mask),
+                style = MaterialTheme.typography.bodySmall,
+                color = titleColor,
+            )
+        }
     }
 }
 

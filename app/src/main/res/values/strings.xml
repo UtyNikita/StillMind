@@ -195,7 +195,12 @@
     <string name="settings_api_section">OpenAI</string>
     <string name="settings_api_key">API key</string>
     <string name="settings_api_key_hint">The key stays only on this device</string>
+    <string name="settings_api_status_saved">OpenAI API key saved</string>
+    <string name="settings_api_status_missing">Not set (demo mode)</string>
+    <string name="settings_api_saved_mask">Saved key: %1$s</string>
+    <string name="settings_api_replace_hint">Enter a new key to replace the saved one</string>
     <string name="settings_api_save">Save key</string>
+    <string name="settings_api_replace">Replace key</string>
     <string name="settings_api_clear">Remove key</string>
     <string name="settings_api_check">Check key</string>
     <string name="settings_api_saved">Key saved</string>

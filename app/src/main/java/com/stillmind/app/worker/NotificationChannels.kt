@@ -39,9 +39,10 @@ object NotificationChannels {
     }
 
     fun show(context: Context, id: Int, title: String, body: String) {
-        if (!PermissionStatus.hasPostNotifications(context)) return
-        ensure(context)
-        val notification = NotificationCompat.Builder(context, REMINDERS)
+        val localized = AppLocale.wrap(context)
+        if (!PermissionStatus.hasPostNotifications(localized)) return
+        ensure(localized)
+        val notification = NotificationCompat.Builder(localized, REMINDERS)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
             .setContentText(body)
@@ -49,23 +50,24 @@ object NotificationChannels {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        NotificationManagerCompat.from(context).notify(id, notification)
+        NotificationManagerCompat.from(localized).notify(id, notification)
     }
 
     fun showDigest(context: Context, title: String, body: String) {
-        if (!PermissionStatus.hasPostNotifications(context)) return
-        ensure(context)
-        val intent = Intent(context, MainActivity::class.java).apply {
+        val localized = AppLocale.wrap(context)
+        if (!PermissionStatus.hasPostNotifications(localized)) return
+        ensure(localized)
+        val intent = Intent(localized, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(MainActivity.EXTRA_OPEN_NOTIFICATIONS, true)
         }
         val pendingIntent = PendingIntent.getActivity(
-            context,
+            localized,
             DIGEST_NOTIFICATION_ID,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(context, DIGEST)
+        val notification = NotificationCompat.Builder(localized, DIGEST)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
             .setContentText(body)
@@ -74,6 +76,6 @@ object NotificationChannels {
             .setContentIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        NotificationManagerCompat.from(context).notify(DIGEST_NOTIFICATION_ID, notification)
+        NotificationManagerCompat.from(localized).notify(DIGEST_NOTIFICATION_ID, notification)
     }
 }

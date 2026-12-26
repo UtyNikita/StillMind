@@ -8,12 +8,14 @@ import com.stillmind.app.BuildConfig
 import com.stillmind.app.R
 import com.stillmind.app.data.prefs.SecureApiKeyStore
 import com.stillmind.app.data.remote.AiCallResult
+import com.stillmind.app.domain.ApiKeyMasker
 import com.stillmind.app.domain.AppLanguage
 import com.stillmind.app.domain.ReminderSettings
 import com.stillmind.app.domain.UpdateCheckResult
 import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.PermissionStatus
 import com.stillmind.app.widget.StillMindWidgetUpdater
+import com.stillmind.app.worker.NotificationChannels
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +25,7 @@ import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val hasApiKey: Boolean = false,
+    val apiKeyMask: String? = null,
     val apiKeyDraft: String = "",
     val model: String = SecureApiKeyStore.DEFAULT_MODEL,
     val reminders: ReminderSettings = ReminderSettings(),
@@ -47,7 +50,8 @@ class SettingsViewModel(
     private val extra = MutableStateFlow(
         SettingsUiState(
             hasApiKey = container.apiKeyStore.hasApiKey(),
-            language = AppLocale.current(),
+            apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
+            language = AppLocale.current(context),
         ),
     )
 
@@ -58,6 +62,7 @@ class SettingsViewModel(
         local.copy(
             reminders = reminders,
             hasApiKey = container.apiKeyStore.hasApiKey(),
+            apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
             listenerGranted = PermissionStatus.hasNotificationListener(context),
             usageGranted = PermissionStatus.hasUsageAccess(context),
             accessibilityGranted = PermissionStatus.hasMindfulnessAccessibility(context),
@@ -70,11 +75,14 @@ class SettingsViewModel(
     }
 
     fun saveApiKey() {
-        container.apiKeyStore.setApiKey(extra.value.apiKeyDraft)
+        val draft = extra.value.apiKeyDraft.trim()
+        if (draft.isBlank()) return
+        container.apiKeyStore.setApiKey(draft)
         extra.value = extra.value.copy(
             apiKeyDraft = "",
             hasApiKey = container.apiKeyStore.hasApiKey(),
-            message = context.getString(R.string.settings_api_saved),
+            apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
+            message = localizedString(R.string.settings_api_saved),
         )
     }
 
@@ -83,7 +91,8 @@ class SettingsViewModel(
         extra.value = extra.value.copy(
             apiKeyDraft = "",
             hasApiKey = false,
-            message = context.getString(R.string.settings_api_cleared),
+            apiKeyMask = null,
+            message = localizedString(R.string.settings_api_cleared),
         )
     }
 
@@ -92,9 +101,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             val result = container.openAiClient.validateKey()
             val message = when (result) {
-                is AiCallResult.Success -> context.getString(R.string.settings_api_ok)
-                AiCallResult.MissingKey -> context.getString(R.string.settings_api_missing)
-                is AiCallResult.Failure -> context.getString(R.string.settings_api_fail)
+                is AiCallResult.Success -> localizedString(R.string.settings_api_ok)
+                AiCallResult.MissingKey -> localizedString(R.string.settings_api_missing)
+                is AiCallResult.Failure -> localizedString(R.string.settings_api_fail)
             }
             extra.value = extra.value.copy(checkingKey = false, message = message)
         }
@@ -132,7 +141,7 @@ class SettingsViewModel(
         if (extra.value.checkingUpdate) return
         extra.value = extra.value.copy(
             checkingUpdate = true,
-            updateStatus = context.getString(R.string.settings_checking_updates),
+            updateStatus = localizedString(R.string.settings_checking_updates),
             updateDownloadUrl = null,
             updateReleasePageUrl = null,
             updateNotes = null,
@@ -142,28 +151,28 @@ class SettingsViewModel(
             extra.value = when (result) {
                 is UpdateCheckResult.Available -> extra.value.copy(
                     checkingUpdate = false,
-                    updateStatus = context.getString(R.string.settings_update_available, result.latestTag),
+                    updateStatus = localizedString(R.string.settings_update_available, result.latestTag),
                     updateDownloadUrl = result.downloadUrl,
                     updateReleasePageUrl = result.releasePageUrl,
                     updateNotes = result.notes?.take(280),
                 )
                 UpdateCheckResult.UpToDate -> extra.value.copy(
                     checkingUpdate = false,
-                    updateStatus = context.getString(R.string.settings_up_to_date),
+                    updateStatus = localizedString(R.string.settings_up_to_date),
                     updateDownloadUrl = null,
                     updateReleasePageUrl = null,
                     updateNotes = null,
                 )
                 UpdateCheckResult.NoReleases -> extra.value.copy(
                     checkingUpdate = false,
-                    updateStatus = context.getString(R.string.settings_no_releases),
+                    updateStatus = localizedString(R.string.settings_no_releases),
                     updateDownloadUrl = null,
                     updateReleasePageUrl = null,
                     updateNotes = null,
                 )
                 UpdateCheckResult.Failed -> extra.value.copy(
                     checkingUpdate = false,
-                    updateStatus = context.getString(R.string.settings_update_network_error),
+                    updateStatus = localizedString(R.string.settings_update_network_error),
                     updateDownloadUrl = null,
                     updateReleasePageUrl = null,
                     updateNotes = null,
@@ -174,13 +183,18 @@ class SettingsViewModel(
 
     fun onUpdateLinkFailed() {
         extra.value = extra.value.copy(
-            updateStatus = context.getString(R.string.settings_open_link_failed),
+            updateStatus = localizedString(R.string.settings_open_link_failed),
         )
     }
 
     fun setLanguage(language: AppLanguage) {
-        extra.value = extra.value.copy(language = language)
-        AppLocale.apply(language)
+        extra.value = extra.value.copy(
+            language = language,
+            message = null,
+            updateStatus = null,
+        )
+        AppLocale.apply(language, context)
+        NotificationChannels.ensure(context)
         StillMindWidgetUpdater.requestUpdate(context)
     }
 
@@ -190,11 +204,16 @@ class SettingsViewModel(
             usageGranted = PermissionStatus.hasUsageAccess(context),
             accessibilityGranted = PermissionStatus.hasMindfulnessAccessibility(context),
             postGranted = PermissionStatus.hasPostNotifications(context),
-            language = AppLocale.current(),
+            language = AppLocale.current(context),
         )
     }
 
     fun consumeMessage() {
         extra.value = extra.value.copy(message = null)
+    }
+
+    private fun localizedString(id: Int, vararg args: Any): String {
+        val localized = AppLocale.wrap(context)
+        return if (args.isEmpty()) localized.getString(id) else localized.getString(id, *args)
     }
 }

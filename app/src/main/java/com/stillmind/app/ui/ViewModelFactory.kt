@@ -15,7 +15,7 @@ class StillMindViewModelFactory(
     private val container: AppContainer,
     appContext: Context,
 ) : ViewModelProvider.Factory {
-    private val localizedContext = AppLocale.wrap(appContext)
+    private val localizedContext = AppLocale.localizedContext(appContext)
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {

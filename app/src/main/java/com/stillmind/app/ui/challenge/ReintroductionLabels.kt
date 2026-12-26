@@ -11,6 +11,7 @@ import com.stillmind.app.domain.ReintroductionReadiness
 import com.stillmind.app.domain.ReintroductionRuleCheckLabels
 import com.stillmind.app.domain.ReintroductionSummaryLabels
 import com.stillmind.app.domain.SuggestedReintroductionService
+import com.stillmind.app.util.AppLocale
 
 @StringRes
 fun suggestedServiceLabelRes(service: SuggestedReintroductionService): Int = when (service.key) {
@@ -29,7 +30,7 @@ fun suggestedServiceLabel(service: SuggestedReintroductionService): String =
     stringResource(suggestedServiceLabelRes(service))
 
 fun suggestedServiceLabel(context: Context, service: SuggestedReintroductionService): String =
-    context.getString(suggestedServiceLabelRes(service))
+    AppLocale.wrap(context).getString(suggestedServiceLabelRes(service))
 
 fun displayServiceName(context: Context, serviceName: String): String {
     val suggested = ReintroductionProtocolLogic.SUGGESTED_SERVICES.firstOrNull { item ->
@@ -58,7 +59,7 @@ fun reintroductionDecisionLabel(decision: ReintroductionDecision): String =
     stringResource(reintroductionDecisionLabelRes(decision))
 
 fun reintroductionDecisionLabel(context: Context, decision: ReintroductionDecision): String =
-    context.getString(reintroductionDecisionLabelRes(decision))
+    AppLocale.wrap(context).getString(reintroductionDecisionLabelRes(decision))
 
 @StringRes
 fun reintroductionReadinessLabelRes(readiness: ReintroductionReadiness): Int = when (readiness) {
@@ -66,28 +67,34 @@ fun reintroductionReadinessLabelRes(readiness: ReintroductionReadiness): Int = w
     ReintroductionReadiness.PREPARING -> R.string.reintro_status_preparing
 }
 
-fun summaryLabels(context: Context): ReintroductionSummaryLabels = ReintroductionSummaryLabels(
-    title = context.getString(R.string.reintro_summary_title),
-    returnedHeader = context.getString(R.string.reintro_summary_returned),
-    droppedHeader = context.getString(R.string.reintro_summary_dropped),
-    undecidedHeader = context.getString(R.string.reintro_summary_undecided),
-    serviceRuleLine = context.getString(R.string.reintro_summary_rule_line),
-    valueLine = context.getString(R.string.reintro_summary_value_line),
-    bestWayYes = context.getString(R.string.reintro_summary_best_yes),
-    bestWayNo = context.getString(R.string.reintro_summary_best_no),
-    emptyRule = context.getString(R.string.reintro_summary_empty_rule),
-    emptyValue = context.getString(R.string.reintro_summary_empty_value),
-    emptySection = context.getString(R.string.reintro_summary_empty_section),
-)
+fun summaryLabels(context: Context): ReintroductionSummaryLabels {
+    val localized = AppLocale.wrap(context)
+    return ReintroductionSummaryLabels(
+        title = localized.getString(R.string.reintro_summary_title),
+        returnedHeader = localized.getString(R.string.reintro_summary_returned),
+        droppedHeader = localized.getString(R.string.reintro_summary_dropped),
+        undecidedHeader = localized.getString(R.string.reintro_summary_undecided),
+        serviceRuleLine = localized.getString(R.string.reintro_summary_rule_line),
+        valueLine = localized.getString(R.string.reintro_summary_value_line),
+        bestWayYes = localized.getString(R.string.reintro_summary_best_yes),
+        bestWayNo = localized.getString(R.string.reintro_summary_best_no),
+        emptyRule = localized.getString(R.string.reintro_summary_empty_rule),
+        emptyValue = localized.getString(R.string.reintro_summary_empty_value),
+        emptySection = localized.getString(R.string.reintro_summary_empty_section),
+    )
+}
 
-fun ruleCheckLabels(context: Context): ReintroductionRuleCheckLabels = ReintroductionRuleCheckLabels(
-    header = context.getString(R.string.reintro_check_fallback_header),
-    empty = context.getString(R.string.reintro_check_fallback_empty),
-    vagueLine = context.getString(R.string.reintro_check_fallback_vague),
-    concreteLine = context.getString(R.string.reintro_check_fallback_concrete),
-    missingRuleLine = context.getString(R.string.reintro_check_fallback_missing_rule),
-    dropLine = context.getString(R.string.reintro_check_fallback_drop),
-    undecidedLine = context.getString(R.string.reintro_check_fallback_undecided),
-    notBestWayLine = context.getString(R.string.reintro_check_fallback_not_best),
-    closing = context.getString(R.string.reintro_check_fallback_closing),
-)
+fun ruleCheckLabels(context: Context): ReintroductionRuleCheckLabels {
+    val localized = AppLocale.wrap(context)
+    return ReintroductionRuleCheckLabels(
+        header = localized.getString(R.string.reintro_check_fallback_header),
+        empty = localized.getString(R.string.reintro_check_fallback_empty),
+        vagueLine = localized.getString(R.string.reintro_check_fallback_vague),
+        concreteLine = localized.getString(R.string.reintro_check_fallback_concrete),
+        missingRuleLine = localized.getString(R.string.reintro_check_fallback_missing_rule),
+        dropLine = localized.getString(R.string.reintro_check_fallback_drop),
+        undecidedLine = localized.getString(R.string.reintro_check_fallback_undecided),
+        notBestWayLine = localized.getString(R.string.reintro_check_fallback_not_best),
+        closing = localized.getString(R.string.reintro_check_fallback_closing),
+    )
+}
