@@ -4,10 +4,15 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.stillmind.app.domain.DigestSettings
 import com.stillmind.app.domain.FilterSettings
+import com.stillmind.app.domain.QuietHoursCodec
+import com.stillmind.app.domain.QuietHoursLogic
+import com.stillmind.app.domain.QuietHoursSettings
+import com.stillmind.app.domain.QuietHoursWindow
 import com.stillmind.app.domain.ReminderSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -30,6 +35,9 @@ class SettingsStore(private val context: Context) {
     private val digestHour = intPreferencesKey("digest_hour")
     private val digestMinute = intPreferencesKey("digest_minute")
     private val digestEnabled = booleanPreferencesKey("digest_enabled")
+    private val quietHoursEnabled = booleanPreferencesKey("quiet_hours_enabled")
+    private val quietHoursAllowWhitelisted = booleanPreferencesKey("quiet_hours_allow_whitelisted")
+    private val quietHoursWindows = stringPreferencesKey("quiet_hours_windows")
 
     val filterSettings: Flow<FilterSettings> = context.settingsDataStore.data.map { prefs ->
         FilterSettings(
@@ -61,11 +69,21 @@ class SettingsStore(private val context: Context) {
         )
     }
 
+    val quietHoursSettings: Flow<QuietHoursSettings> = context.settingsDataStore.data.map { prefs ->
+        QuietHoursSettings(
+            enabled = prefs[quietHoursEnabled] ?: false,
+            allowWhitelistedApps = prefs[quietHoursAllowWhitelisted] ?: true,
+            windows = QuietHoursCodec.decode(prefs[quietHoursWindows]),
+        )
+    }
+
     suspend fun currentFilter(): FilterSettings = filterSettings.first()
 
     suspend fun currentReminders(): ReminderSettings = reminderSettings.first()
 
     suspend fun currentDigest(): DigestSettings = digestSettings.first()
+
+    suspend fun currentQuietHours(): QuietHoursSettings = quietHoursSettings.first()
 
     suspend fun setFilterEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[filterEnabled] = enabled }
@@ -113,5 +131,24 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setDigestEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[digestEnabled] = enabled }
+    }
+
+    suspend fun setQuietHoursEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[quietHoursEnabled] = enabled
+            if (prefs[quietHoursWindows] == null) {
+                prefs[quietHoursWindows] = QuietHoursCodec.encode(QuietHoursLogic.defaultWindows())
+            }
+        }
+    }
+
+    suspend fun setQuietHoursAllowWhitelistedApps(allow: Boolean) {
+        context.settingsDataStore.edit { it[quietHoursAllowWhitelisted] = allow }
+    }
+
+    suspend fun setQuietHoursWindows(windows: List<QuietHoursWindow>) {
+        context.settingsDataStore.edit {
+            it[quietHoursWindows] = QuietHoursCodec.encode(windows.map(QuietHoursLogic::sanitizeWindow))
+        }
     }
 }

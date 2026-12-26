@@ -51,6 +51,7 @@ fun MindfulnessPauseScreen(
     appLabel: String,
     attemptNumber: Int,
     pauseDurationSeconds: Int,
+    quietHoursBadge: String? = null,
     suggestedTitle: String?,
     switchedToSuggestion: Boolean,
     onClose: () -> Unit,
@@ -97,6 +98,15 @@ fun MindfulnessPauseScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (!quietHoursBadge.isNullOrBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = quietHoursBadge,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                )
+            }
             Spacer(Modifier.height(20.dp))
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(180.dp)) {
                 Box(
