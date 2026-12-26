@@ -7,7 +7,7 @@
 - **Челлендж** — настройка 30 дней, ежедневная отметка, чистая серия и кнопка «Нужна пауза».
 - **Уведомления** — `NotificationListenerService` скрывает выбранные шумные приложения и сохраняет журнал для сводки.
 - **Экран** — статистика `UsageStatsManager` за сегодня и 7 дней, вечерний разбор.
-- **Настройки** — ключ OpenAI в `EncryptedSharedPreferences`, демо-режим без ключа, разрешения и напоминания WorkManager.
+- **Настройки** — ключ OpenAI в `EncryptedSharedPreferences`, демо-режим без ключа, разрешения, напоминания WorkManager и проверка обновлений по GitHub Releases.
 
 Интерфейс по умолчанию на русском. Все пользовательские строки лежат в `app/src/main/res/values/strings.xml`.
 
@@ -26,7 +26,7 @@
 ./gradlew assembleDebug -PbuildNumber=42
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`. Текущую версию можно посмотреть внизу экрана Настройки.
+APK: `app/build/outputs/apk/debug/app-debug.apk`. Текущую версию и кнопку «Проверить обновления» можно найти внизу экрана Настройки.
 
 Локальная release-сборка без ключа даёт неподписанный APK. Для подписанного APK задайте переменные окружения `SIGNING_KEYSTORE_PATH`, `SIGNING_KEYSTORE_PASSWORD`, `SIGNING_KEY_ALIAS` и `SIGNING_KEY_PASSWORD`, затем выполните `./gradlew assembleRelease`. Готовый файл: `app/build/outputs/apk/release/app-release.apk`.
 
@@ -69,6 +69,7 @@ base64 -w 0 stillmind-release.jks > stillmind-release.jks.b64
 3. Откройте APK и установите StillMind. Более новый `versionCode` ставится поверх предыдущей сборки, если APK подписан тем же ключом.
 4. В приложении выдайте доступ к уведомлениям и статистике использования, на Android 13+ разрешите показ уведомлений.
 5. При желании сохраните ключ OpenAI в Настройках и нажмите «Проверить ключ». Без ключа работает демо-режим.
+6. Чтобы узнать о новой сборке, откройте Настройки и нажмите «Проверить обновления». Приложение сравнит установленную версию с последним GitHub Release и предложит скачать APK.
 
 ## Стек
 

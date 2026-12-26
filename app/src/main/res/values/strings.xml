@@ -96,7 +96,7 @@
     <string name="screen_day_label">%1$s</string>
 
     <string name="settings_title">Настройки</string>
-    <string name="settings_subtitle">Ключ, напоминания и разрешения</string>
+    <string name="settings_subtitle">Ключ, напоминания, разрешения и обновления</string>
     <string name="settings_api_section">OpenAI</string>
     <string name="settings_api_key">API-ключ</string>
     <string name="settings_api_key_hint">Ключ хранится только на устройстве</string>
@@ -125,6 +125,16 @@
     <string name="settings_grant">Разрешить</string>
     <string name="settings_time_value">%1$02d:%2$02d</string>
     <string name="settings_version">Версия %1$s</string>
+    <string name="settings_updates_section">Обновления</string>
+    <string name="settings_check_updates">Проверить обновления</string>
+    <string name="settings_checking_updates">Проверяем обновления…</string>
+    <string name="settings_up_to_date">Установлена последняя версия</string>
+    <string name="settings_no_releases">Релизы ещё не опубликованы</string>
+    <string name="settings_update_available">Доступно обновление %1$s</string>
+    <string name="settings_download_apk">Скачать APK</string>
+    <string name="settings_open_release">Открыть страницу релиза</string>
+    <string name="settings_update_network_error">Не удалось проверить обновления. Проверьте интернет и попробуйте ещё раз.</string>
+    <string name="settings_open_link_failed">Не удалось открыть ссылку на обновление</string>
 
     <string name="apps_search">Поиск приложений</string>
     <string name="apps_done">Готово</string>

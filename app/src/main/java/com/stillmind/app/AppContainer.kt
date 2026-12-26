@@ -4,6 +4,7 @@ import android.content.Context
 import com.stillmind.app.data.local.StillMindDatabase
 import com.stillmind.app.data.prefs.SecureApiKeyStore
 import com.stillmind.app.data.prefs.SettingsStore
+import com.stillmind.app.data.remote.GithubReleasesClient
 import com.stillmind.app.data.remote.OpenAiClient
 import com.stillmind.app.data.repository.StillMindRepository
 import com.stillmind.app.util.UsageStatsReader
@@ -20,6 +21,7 @@ class AppContainer(context: Context) {
     val settingsStore = SettingsStore(appContext)
     val apiKeyStore = SecureApiKeyStore(appContext)
     val openAiClient = OpenAiClient(apiKeyStore)
+    val githubReleasesClient = GithubReleasesClient()
     val usageStatsReader = UsageStatsReader(appContext)
     val reminderScheduler = ReminderScheduler(appContext, settingsStore)
 }
