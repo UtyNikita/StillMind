@@ -11,17 +11,25 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,8 +51,12 @@ fun MindfulnessPauseScreen(
     appLabel: String,
     attemptNumber: Int,
     pauseDurationSeconds: Int,
+    suggestedTitle: String?,
+    switchedToSuggestion: Boolean,
     onClose: () -> Unit,
     onOpenForMinutes: (Int) -> Unit,
+    onShuffleSuggestion: () -> Unit,
+    onDoThisInstead: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
     var remaining by remember(pauseDurationSeconds, appLabel, attemptNumber) {
@@ -74,9 +86,10 @@ fun MindfulnessPauseScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 28.dp, vertical = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -84,11 +97,11 @@ fun MindfulnessPauseScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(28.dp))
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(220.dp)) {
+            Spacer(Modifier.height(20.dp))
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(180.dp)) {
                 Box(
                     modifier = Modifier
-                        .size(220.dp)
+                        .size(180.dp)
                         .scale(scale)
                         .background(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
@@ -97,7 +110,7 @@ fun MindfulnessPauseScreen(
                 )
                 Box(
                     modifier = Modifier
-                        .size(132.dp)
+                        .size(108.dp)
                         .scale(0.92f + (scale - 0.72f) * 0.2f)
                         .background(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f),
@@ -125,7 +138,7 @@ fun MindfulnessPauseScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = if (remaining > 0) {
                     stringResource(R.string.pause_countdown, remaining)
@@ -135,6 +148,50 @@ fun MindfulnessPauseScreen(
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
+        }
+
+        if (!suggestedTitle.isNullOrBlank()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.pause_offline_instead),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = suggestedTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    IconButton(onClick = onShuffleSuggestion) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.pause_offline_shuffle),
+                        )
+                    }
+                }
+                if (switchedToSuggestion) {
+                    Text(
+                        text = stringResource(R.string.pause_offline_switched),
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                } else {
+                    TextButton(onClick = onDoThisInstead) {
+                        Text(stringResource(R.string.pause_offline_do_this))
+                    }
+                }
+            }
         }
 
         Column(
