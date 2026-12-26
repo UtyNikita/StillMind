@@ -93,6 +93,8 @@ fun ChallengeScreen(viewModel: ChallengeViewModel) {
             else -> ChallengeDashboard(state, viewModel)
         }
 
+        ReintroductionProtocolSection(state, viewModel)
+
         OfflineAlternativesSection(state, viewModel)
     }
 
