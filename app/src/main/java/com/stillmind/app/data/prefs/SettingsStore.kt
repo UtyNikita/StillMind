@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.stillmind.app.domain.DigestSettings
 import com.stillmind.app.domain.FilterSettings
 import com.stillmind.app.domain.ReminderSettings
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ class SettingsStore(private val context: Context) {
     private val eveningMinute = intPreferencesKey("evening_minute")
     private val digestHour = intPreferencesKey("digest_hour")
     private val digestMinute = intPreferencesKey("digest_minute")
+    private val digestEnabled = booleanPreferencesKey("digest_enabled")
 
     val filterSettings: Flow<FilterSettings> = context.settingsDataStore.data.map { prefs ->
         FilterSettings(
@@ -46,14 +48,24 @@ class SettingsStore(private val context: Context) {
             morningMinute = prefs[morningMinute] ?: 30,
             eveningHour = prefs[eveningHour] ?: 21,
             eveningMinute = prefs[eveningMinute] ?: 0,
-            digestHour = prefs[digestHour] ?: 20,
+            digestHour = prefs[digestHour] ?: 18,
             digestMinute = prefs[digestMinute] ?: 0,
+        )
+    }
+
+    val digestSettings: Flow<DigestSettings> = context.settingsDataStore.data.map { prefs ->
+        DigestSettings(
+            enabled = prefs[digestEnabled] ?: false,
+            hour = prefs[digestHour] ?: 18,
+            minute = prefs[digestMinute] ?: 0,
         )
     }
 
     suspend fun currentFilter(): FilterSettings = filterSettings.first()
 
     suspend fun currentReminders(): ReminderSettings = reminderSettings.first()
+
+    suspend fun currentDigest(): DigestSettings = digestSettings.first()
 
     suspend fun setFilterEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[filterEnabled] = enabled }
@@ -94,8 +106,12 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setDigestTime(hour: Int, minute: Int) {
         context.settingsDataStore.edit {
-            it[digestHour] = hour
-            it[digestMinute] = minute
+            it[digestHour] = hour.coerceIn(0, 23)
+            it[digestMinute] = minute.coerceIn(0, 59)
         }
+    }
+
+    suspend fun setDigestEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[digestEnabled] = enabled }
     }
 }

@@ -53,3 +53,42 @@ interface CapturedNotificationDao {
     @Query("DELETE FROM captured_notifications")
     suspend fun clear()
 }
+
+@Dao
+interface DigestQueueDao {
+    @Query("SELECT * FROM digest_queue ORDER BY postedAt ASC, id ASC")
+    fun observeAll(): Flow<List<DigestQueueEntity>>
+
+    @Query("SELECT * FROM digest_queue ORDER BY postedAt ASC, id ASC")
+    suspend fun getAll(): List<DigestQueueEntity>
+
+    @Query("SELECT COUNT(*) FROM digest_queue")
+    fun observeCount(): Flow<Int>
+
+    @Insert
+    suspend fun insert(entity: DigestQueueEntity)
+
+    @Query(
+        """
+        DELETE FROM digest_queue WHERE id NOT IN (
+            SELECT id FROM digest_queue ORDER BY postedAt DESC, id DESC LIMIT :maxItems
+        )
+        """,
+    )
+    suspend fun trimToNewest(maxItems: Int)
+
+    @Query("DELETE FROM digest_queue")
+    suspend fun clear()
+}
+
+@Dao
+interface LatestDigestDao {
+    @Query("SELECT * FROM latest_digest WHERE id = 1")
+    fun observe(): Flow<LatestDigestEntity?>
+
+    @Query("SELECT * FROM latest_digest WHERE id = 1")
+    suspend fun get(): LatestDigestEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: LatestDigestEntity)
+}

@@ -1,24 +1,51 @@
 package com.stillmind.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.stillmind.app.ui.StillMindRoot
 import com.stillmind.app.ui.theme.StillMindTheme
 import com.stillmind.app.util.AppLocale
 import com.stillmind.app.worker.NotificationChannels
 
 class MainActivity : AppCompatActivity() {
+    private var openNotificationsTick by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         NotificationChannels.ensure(AppLocale.wrap(this))
+        consumeOpenNotifications(intent)
         val container = (application as StillMindApp).container
         setContent {
             StillMindTheme {
-                StillMindRoot(container = container)
+                StillMindRoot(
+                    container = container,
+                    openNotificationsTick = openNotificationsTick,
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeOpenNotifications(intent)
+    }
+
+    private fun consumeOpenNotifications(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_NOTIFICATIONS, false) == true) {
+            openNotificationsTick += 1
+            intent.removeExtra(EXTRA_OPEN_NOTIFICATIONS)
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_NOTIFICATIONS = "open_notifications"
     }
 }

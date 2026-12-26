@@ -12,6 +12,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,7 +42,10 @@ private data class Dest(
 )
 
 @Composable
-fun StillMindRoot(container: AppContainer) {
+fun StillMindRoot(
+    container: AppContainer,
+    openNotificationsTick: Int = 0,
+) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val factory = StillMindViewModelFactory(container, context.applicationContext)
@@ -53,6 +57,15 @@ fun StillMindRoot(container: AppContainer) {
     )
     val backStack by navController.currentBackStackEntryAsState()
     val current = backStack?.destination?.route ?: "challenge"
+
+    LaunchedEffect(openNotificationsTick) {
+        if (openNotificationsTick > 0) {
+            navController.navigate("notifications") {
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
 
     Scaffold(
         bottomBar = {

@@ -5,14 +5,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stillmind.app.AppContainer
 import com.stillmind.app.R
-import com.stillmind.app.data.remote.AiCallResult
-import com.stillmind.app.domain.AiFallback
+import com.stillmind.app.domain.DigestItem
+import com.stillmind.app.domain.DigestRunResult
+import com.stillmind.app.domain.DigestSettings
 import com.stillmind.app.domain.FilterSettings
 import com.stillmind.app.domain.InstalledApp
+import com.stillmind.app.domain.LatestDigest
 import com.stillmind.app.domain.NotificationFilterLogic
 import com.stillmind.app.domain.NotificationGroup
 import com.stillmind.app.util.InstalledApps
 import com.stillmind.app.util.PermissionStatus
+import com.stillmind.app.worker.DigestCopyFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,9 +28,11 @@ data class NotificationsUiState(
     val filter: FilterSettings = FilterSettings(),
     val groups: List<NotificationGroup> = emptyList(),
     val installedApps: List<InstalledApp> = emptyList(),
+    val digest: DigestSettings = DigestSettings(),
+    val digestQueue: List<DigestItem> = emptyList(),
+    val latestDigest: LatestDigest? = null,
     val digestLoading: Boolean = false,
-    val digestText: String = "",
-    val digestFromAi: Boolean = false,
+    val digestStatus: String? = null,
 )
 
 class NotificationsViewModel(
@@ -37,13 +42,23 @@ class NotificationsViewModel(
     private val extra = MutableStateFlow(NotificationsUiState())
 
     val uiState: StateFlow<NotificationsUiState> = combine(
-        container.settingsStore.filterSettings,
-        container.repository.capturedNotifications,
+        combine(
+            container.settingsStore.filterSettings,
+            container.repository.capturedNotifications,
+            container.settingsStore.digestSettings,
+            container.repository.digestQueue,
+            container.repository.latestDigest,
+        ) { filter, captured, digest, queue, latest ->
+            DigestScreenData(filter, captured, digest, queue, latest)
+        },
         extra,
-    ) { filter, captured, local ->
+    ) { data, local ->
         local.copy(
-            filter = filter,
-            groups = NotificationFilterLogic.groupByApp(captured),
+            filter = data.filter,
+            groups = NotificationFilterLogic.groupByApp(data.captured),
+            digest = data.digest,
+            digestQueue = data.queue,
+            latestDigest = data.latest,
             listenerGranted = PermissionStatus.hasNotificationListener(context),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationsUiState())
@@ -76,46 +91,57 @@ class NotificationsViewModel(
         viewModelScope.launch { container.settingsStore.setNoisyPackages(packages) }
     }
 
-    fun generateDigest() {
-        extra.value = extra.value.copy(digestLoading = true, digestText = "")
+    fun setDigestEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            val groups = NotificationFilterLogic.groupByApp(container.repository.capturedNow())
-            val fallback = AiFallback.digestText(
-                header = context.getString(R.string.digest_fallback_header),
-                lineTemplate = context.getString(R.string.digest_fallback_line),
-                emptyText = context.getString(R.string.digest_fallback_empty),
-                groups = groups,
-            )
-            if (groups.isEmpty() || AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
-                extra.value = extra.value.copy(
-                    digestLoading = false,
-                    digestText = fallback,
-                    digestFromAi = false,
-                )
-                return@launch
-            }
-            val payload = groups.joinToString(separator = "\n\n") { group ->
-                val items = group.items.take(12).joinToString("\n") { item ->
-                    "- ${item.title}: ${item.text}".trim()
-                }
-                "${group.appLabel} (${group.items.size})\n$items"
-            }
-            val result = container.openAiClient.complete(
-                systemPrompt = context.getString(R.string.ai_system_digest),
-                userPrompt = context.getString(R.string.ai_user_digest, payload),
+            container.settingsStore.setDigestEnabled(enabled)
+            container.digestScheduler.reschedule()
+        }
+    }
+
+    fun setDigestTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            container.settingsStore.setDigestTime(hour, minute)
+            container.digestScheduler.reschedule()
+        }
+    }
+
+    fun compileDigestNow() {
+        if (extra.value.digestLoading) return
+        extra.value = extra.value.copy(digestLoading = true, digestStatus = null)
+        viewModelScope.launch {
+            val result = container.digestRunner.run(
+                manual = true,
+                copy = DigestCopyFactory.from(context),
             )
             extra.value = extra.value.copy(
                 digestLoading = false,
-                digestText = (result as? AiCallResult.Success)?.text ?: fallback,
-                digestFromAi = result is AiCallResult.Success,
+                digestStatus = if (result is DigestRunResult.Empty) {
+                    context.getString(R.string.digest_empty_manual)
+                } else {
+                    null
+                },
             )
+        }
+    }
+
+    fun clearDigestQueue() {
+        viewModelScope.launch {
+            container.repository.clearDigestQueue()
+            extra.value = extra.value.copy(digestStatus = null)
         }
     }
 
     fun clearCaptured() {
         viewModelScope.launch {
             container.repository.clearCaptured()
-            extra.value = extra.value.copy(digestText = "")
         }
     }
+
+    private data class DigestScreenData(
+        val filter: FilterSettings,
+        val captured: List<com.stillmind.app.domain.CapturedNotification>,
+        val digest: DigestSettings,
+        val queue: List<DigestItem>,
+        val latest: LatestDigest?,
+    )
 }

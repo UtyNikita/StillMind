@@ -29,3 +29,23 @@ data class CapturedNotificationEntity(
     val text: String,
     val postedAt: Long,
 )
+
+@Entity(tableName = "digest_queue")
+data class DigestQueueEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val packageName: String,
+    val appLabel: String,
+    val title: String,
+    val snippet: String,
+    val postedAt: Long,
+)
+
+@Entity(tableName = "latest_digest")
+data class LatestDigestEntity(
+    @PrimaryKey val id: Int = 1,
+    val summary: String,
+    val generatedAt: Long,
+    val itemCount: Int,
+    val fromAi: Boolean,
+    val itemsJson: String,
+)

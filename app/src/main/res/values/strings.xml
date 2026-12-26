@@ -70,13 +70,27 @@
     <string name="notifications_noisy_apps">Noisy apps</string>
     <string name="notifications_pick_apps">Choose apps</string>
     <string name="notifications_no_apps">No apps selected — the filter hides nothing</string>
-    <string name="notifications_digest_title">Notification digest</string>
+    <string name="notifications_digest_title">Notification Digest</string>
     <string name="notifications_digest_empty">No captured notifications yet</string>
     <string name="notifications_generate_digest">Build digest</string>
     <string name="notifications_digest_loading">Gathering a calm digest…</string>
     <string name="notifications_group_count">%1$d</string>
     <string name="notifications_clear">Clear log</string>
     <string name="notifications_captured_at">%1$s</string>
+    <string name="notifications_log_title">Captured notifications</string>
+    <string name="digest_subtitle">Silenced alerts wait here and arrive as one calm summary</string>
+    <string name="digest_enabled">Collect a daily digest</string>
+    <string name="digest_delivery_time">Delivery time</string>
+    <string name="digest_queue_count">%1$d notifications queued</string>
+    <string name="digest_queue_empty">No notifications queued</string>
+    <string name="digest_compile_now">Compile digest now</string>
+    <string name="digest_clear">Clear</string>
+    <string name="digest_empty_manual">No notifications in the digest yet</string>
+    <string name="digest_latest_title">Latest digest</string>
+    <string name="digest_latest_meta">%1$s · %2$d items</string>
+    <string name="digest_local_badge">Local</string>
+    <string name="digest_show_items">Show included notifications</string>
+    <string name="digest_hide_items">Hide included notifications</string>
 
     <string name="screen_title">Screen time</string>
     <string name="screen_subtitle">A calm look at where attention goes</string>
@@ -120,7 +134,7 @@
     <string name="settings_reminders_enabled">Enable reminders</string>
     <string name="settings_morning">Morning intention</string>
     <string name="settings_evening">Evening check-in</string>
-    <string name="settings_digest">Digest reminder</string>
+    <string name="settings_digest">Digest delivery time</string>
     <string name="settings_permissions">Permissions</string>
     <string name="settings_permission_notifications_listener">Notification access</string>
     <string name="settings_permission_usage">Usage access</string>
@@ -152,24 +166,26 @@
     <string name="ai_badge">AI</string>
 
     <string name="channel_reminders">StillMind reminders</string>
-    <string name="channel_reminders_desc">Morning intentions, evening check-ins, and digests</string>
+    <string name="channel_reminders_desc">Morning intentions and evening check-ins</string>
+    <string name="channel_digest">Notification Digest</string>
+    <string name="channel_digest_desc">One calm daily summary of silenced notifications</string>
     <string name="notify_morning_title">Morning intention</string>
     <string name="notify_morning_body">Choose one rule that feels especially important to keep today.</string>
     <string name="notify_evening_title">Evening check-in</string>
     <string name="notify_evening_body">Note whether you kept the rules of the day.</string>
-    <string name="notify_digest_title">Notification digest</string>
+    <string name="notify_digest_title">Notification Digest</string>
     <string name="notify_digest_body">You can calmly look at what actually needed your attention.</string>
 
     <string name="digest_fallback_header">Short digest without AI:</string>
     <string name="digest_fallback_line">%1$s: %2$d</string>
-    <string name="digest_fallback_empty">No captured notifications. There is nothing to review.</string>
+    <string name="digest_fallback_empty">No notifications in the digest yet. There is nothing to review.</string>
     <string name="review_fallback">Today the screen took %1$s. %2$s One small step is enough for tomorrow: put the phone away for the first and last half hour of the day.</string>
     <string name="review_fallback_kept">Day check-in: rules kept.</string>
     <string name="review_fallback_slipped">Day check-in: there was a slip — this is data, not a verdict.</string>
     <string name="review_fallback_none">There is no check-in for today yet.</string>
 
     <string name="ai_system_pause">You are a calm digital-minimalism coach. Reply in English, briefly, without pressure and without game mechanics. Help the person ride out the urge to pick up the phone and choose an offline activity. 4–6 sentences.</string>
-    <string name="ai_system_digest">You are a digital-minimalism assistant. In English, briefly separate what matters from noise in the notification list. Do not dramatize. 5–8 sentences.</string>
+    <string name="ai_system_digest">You are a digital-minimalism assistant. In English, write a calm 2–4 line summary of the grouped notifications. Highlight anything genuinely useful and treat the rest as noise. Do not dramatize.</string>
     <string name="ai_system_review">You are a calm evening mentor. Reply in English. Give a short reflection on screen time and one practical suggestion for tomorrow. No shame and no gamification. 4–6 sentences.</string>
     <string name="ai_user_pause">Urge to pick up the phone. Rules: %1$s. Offline activities: %2$s. Challenge day: %3$s.</string>
     <string name="ai_user_digest">Captured notifications:\n%1$s</string>
