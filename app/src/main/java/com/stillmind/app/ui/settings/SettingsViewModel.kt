@@ -8,8 +8,10 @@ import com.stillmind.app.BuildConfig
 import com.stillmind.app.R
 import com.stillmind.app.data.prefs.SecureApiKeyStore
 import com.stillmind.app.data.remote.AiCallResult
+import com.stillmind.app.domain.AppLanguage
 import com.stillmind.app.domain.ReminderSettings
 import com.stillmind.app.domain.UpdateCheckResult
+import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.PermissionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,6 +35,7 @@ data class SettingsUiState(
     val updateDownloadUrl: String? = null,
     val updateReleasePageUrl: String? = null,
     val updateNotes: String? = null,
+    val language: AppLanguage = AppLanguage.SYSTEM,
 )
 
 class SettingsViewModel(
@@ -40,7 +43,10 @@ class SettingsViewModel(
     private val context: Context,
 ) : ViewModel() {
     private val extra = MutableStateFlow(
-        SettingsUiState(hasApiKey = container.apiKeyStore.hasApiKey()),
+        SettingsUiState(
+            hasApiKey = container.apiKeyStore.hasApiKey(),
+            language = AppLocale.current(),
+        ),
     )
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -169,11 +175,17 @@ class SettingsViewModel(
         )
     }
 
+    fun setLanguage(language: AppLanguage) {
+        extra.value = extra.value.copy(language = language)
+        AppLocale.apply(language)
+    }
+
     fun refreshPermissions() {
         extra.value = extra.value.copy(
             listenerGranted = PermissionStatus.hasNotificationListener(context),
             usageGranted = PermissionStatus.hasUsageAccess(context),
             postGranted = PermissionStatus.hasPostNotifications(context),
+            language = AppLocale.current(),
         )
     }
 

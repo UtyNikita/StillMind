@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +49,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stillmind.app.BuildConfig
 import com.stillmind.app.R
+import com.stillmind.app.domain.AppLanguage
 import com.stillmind.app.ui.components.QuietCard
 import com.stillmind.app.ui.components.ScreenHeader
 import com.stillmind.app.ui.components.TimeRow
@@ -81,6 +84,23 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             title = stringResource(R.string.settings_title),
             subtitle = stringResource(R.string.settings_subtitle),
         )
+        QuietCard {
+            Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.settings_language_hint),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            AppLanguage.entries.forEach { language ->
+                LanguageOption(
+                    label = languageLabel(language),
+                    selected = state.language == language,
+                    onClick = { viewModel.setLanguage(language) },
+                )
+            }
+        }
+
         QuietCard {
             Text(stringResource(R.string.settings_api_section), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
@@ -265,6 +285,28 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 editing = null
             },
         )
+    }
+}
+
+@Composable
+private fun languageLabel(language: AppLanguage): String = when (language) {
+    AppLanguage.SYSTEM -> stringResource(R.string.settings_language_system)
+    AppLanguage.RUSSIAN -> stringResource(R.string.settings_language_ru)
+    AppLanguage.ENGLISH -> stringResource(R.string.settings_language_en)
+    AppLanguage.GERMAN -> stringResource(R.string.settings_language_de)
+}
+
+@Composable
+private fun LanguageOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(label)
     }
 }
 
