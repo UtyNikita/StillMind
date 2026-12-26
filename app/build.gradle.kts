@@ -16,6 +16,30 @@ val buildNumber: Int = run {
         ?: error("buildNumber must be a positive integer, got '$raw'")
 }
 
+fun signingEnv(name: String): String? =
+    System.getenv(name)?.trim()?.takeIf { it.isNotEmpty() }
+
+val signingKeystorePath = signingEnv("SIGNING_KEYSTORE_PATH")
+val signingKeystorePassword = signingEnv("SIGNING_KEYSTORE_PASSWORD")
+val signingKeyAlias = signingEnv("SIGNING_KEY_ALIAS")
+val signingKeyPassword = signingEnv("SIGNING_KEY_PASSWORD")
+val signingValues = listOf(
+    signingKeystorePath,
+    signingKeystorePassword,
+    signingKeyAlias,
+    signingKeyPassword,
+)
+val hasReleaseSigning = signingValues.all { it != null }
+if (signingValues.any { it != null } && !hasReleaseSigning) {
+    error(
+        "Release signing requires SIGNING_KEYSTORE_PATH, SIGNING_KEYSTORE_PASSWORD, " +
+            "SIGNING_KEY_ALIAS, and SIGNING_KEY_PASSWORD",
+    )
+}
+if (hasReleaseSigning && !file(signingKeystorePath!!).isFile) {
+    error("SIGNING_KEYSTORE_PATH does not point to a keystore file: $signingKeystorePath")
+}
+
 android {
     namespace = "com.stillmind.app"
     compileSdk = 35
@@ -29,6 +53,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(signingKeystorePath!!)
+                storePassword = signingKeystorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -36,6 +71,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
