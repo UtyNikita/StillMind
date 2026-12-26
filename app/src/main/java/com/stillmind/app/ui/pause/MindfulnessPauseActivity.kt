@@ -17,6 +17,7 @@ import com.stillmind.app.domain.MindfulnessPauseLogic
 import com.stillmind.app.domain.OfflineAlternative
 import com.stillmind.app.domain.QuietHoursLogic
 import com.stillmind.app.domain.QuietHoursStatus
+import com.stillmind.app.domain.RelapseTrigger
 import com.stillmind.app.ui.challenge.alternativeTitle
 import com.stillmind.app.ui.theme.StillMindTheme
 import com.stillmind.app.util.AppLocale
@@ -34,6 +35,7 @@ class MindfulnessPauseActivity : AppCompatActivity() {
     private var switchedToSuggestion by mutableStateOf(false)
     private var quietHoursBadge by mutableStateOf<String?>(null)
     private var sessionResolved = false
+    private var loggedTriggerId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,6 +67,7 @@ class MindfulnessPauseActivity : AppCompatActivity() {
                     onOpenForMinutes = ::openForMinutes,
                     onShuffleSuggestion = ::shuffleSuggestion,
                     onDoThisInstead = ::doThisInstead,
+                    onLogTrigger = ::logTrigger,
                 )
             }
         }
@@ -75,6 +78,7 @@ class MindfulnessPauseActivity : AppCompatActivity() {
         setIntent(intent)
         sessionResolved = false
         switchedToSuggestion = false
+        loggedTriggerId = null
         if (!bindFromIntent(intent)) {
             finish()
         } else {
@@ -111,7 +115,14 @@ class MindfulnessPauseActivity : AppCompatActivity() {
         )
         suggestion = alternativesStore().pick()
         switchedToSuggestion = false
+        loggedTriggerId = null
         return true
+    }
+
+    private fun logTrigger(trigger: RelapseTrigger) {
+        val repository = (application as StillMindApp).container.triggerLogRepository
+        loggedTriggerId?.let { repository.delete(it) }
+        loggedTriggerId = repository.log(trigger = trigger, appPackage = targetPackage).id
     }
 
     private fun shuffleSuggestion() {

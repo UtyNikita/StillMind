@@ -35,6 +35,12 @@ class StringResourcesParityTest {
         assertTrue(loadStrings("values").getValue("review_fallback").contains("%1\$s"))
         assertTrue(loadStrings("values-ru").getValue("review_fallback").contains("%1\$s"))
         assertTrue(loadStrings("values-de").getValue("review_fallback").contains("%1\$s"))
+        assertTrue(loadStrings("values").getValue("ai_system_review").contains("trigger", ignoreCase = true))
+        assertTrue(loadStrings("values-ru").getValue("ai_system_review").contains("триггер", ignoreCase = true))
+        assertTrue(loadStrings("values-de").getValue("ai_system_review").contains("Auslöser"))
+        assertTrue(loadStrings("values").getValue("ai_user_review_triggers").contains("%1\$s"))
+        assertTrue(loadStrings("values-ru").getValue("ai_user_review_triggers").contains("%1\$s"))
+        assertTrue(loadStrings("values-de").getValue("ai_user_review_triggers").contains("%1\$s"))
     }
 
     private fun loadStrings(folder: String): Map<String, String> {

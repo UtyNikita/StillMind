@@ -142,6 +142,30 @@
     <string name="screen_minutes_only">%1$d мин</string>
     <string name="screen_day_label">%1$s</string>
 
+    <string name="trigger_title">Триггеры срывов</string>
+    <string name="trigger_subtitle">Достаточно одного касания. Отметьте, что потянуло, и отпустите.</string>
+    <string name="trigger_boredom">Скука</string>
+    <string name="trigger_fatigue">Усталость</string>
+    <string name="trigger_stress">Стресс</string>
+    <string name="trigger_habit">Привычка</string>
+    <string name="trigger_procrastination">Прокрастинация</string>
+    <string name="trigger_logged">Записано: %1$s</string>
+    <string name="trigger_undo">Отменить</string>
+    <string name="trigger_empty">Пока нет записей. Нажмите триггер, когда заметите импульс.</string>
+    <string name="trigger_today_count">Сегодня: %1$d</string>
+    <string name="trigger_week_top">Чаще всего за неделю: %1$s</string>
+    <string name="trigger_peak_time">Пик времени: %1$s</string>
+    <string name="trigger_recent_title">Недавние</string>
+    <string name="trigger_recent_time">%1$s</string>
+    <string name="trigger_count_value">%1$d</string>
+    <string name="trigger_clear">Очистить историю</string>
+    <string name="trigger_breakdown_item">%1$s %2$d</string>
+    <string name="trigger_time_morning">утро</string>
+    <string name="trigger_time_afternoon">день</string>
+    <string name="trigger_time_evening">вечер</string>
+    <string name="trigger_time_night">ночь</string>
+    <string name="pause_trigger_prompt">Что потянуло?</string>
+
     <string name="settings_title">Настройки</string>
     <string name="settings_subtitle">Ключ, напоминания, разрешения, язык и обновления</string>
     <string name="settings_language">Язык</string>
@@ -216,13 +240,22 @@
     <string name="review_fallback_kept">Отметка дня: правила соблюдены.</string>
     <string name="review_fallback_slipped">Отметка дня: был срыв — это данные, а не приговор.</string>
     <string name="review_fallback_none">Отметки за сегодня ещё нет.</string>
+    <string name="review_fallback_triggers">Вы отметили триггеры: %1$d (%2$s). На этой неделе сильнее всего тянуло: %3$s, чаще в период «%4$s». %5$s</string>
+    <string name="review_suggestion_boredom">Когда приходит скука, попробуйте короткую офлайн-альтернативу: прогулку или несколько страниц книги.</string>
+    <string name="review_suggestion_fatigue">Когда приходит усталость, сначала восстановитесь: вода, растяжка или несколько тихих минут без экрана.</string>
+    <string name="review_suggestion_stress">Когда приходит стресс, сделайте три спокойных вдоха и выберите одно маленькое офлайн-действие до разблокировки.</string>
+    <string name="review_suggestion_habit">Когда берёт верх привычка, уберите телефон в другую комнату на первые десять минут импульса.</string>
+    <string name="review_suggestion_procrastination">Когда приходит прокрастинация, назовите следующую крошечную задачу и две минуты займитесь ею без экрана.</string>
+    <string name="review_suggestion_generic">Выберите одну спокойную офлайн-альтернативу и уделите ей десять неспешных минут.</string>
 
     <string name="ai_system_pause">Ты спокойный коуч цифрового минимализма. Отвечай по-русски, коротко, без давления и без игровых приёмов. Помоги человеку пережить импульс взять телефон и выбрать офлайн-занятие. 4–6 предложений.</string>
     <string name="ai_system_digest">Ты помощник цифрового минимализма. По-русски напиши спокойную сводку из 2–4 строк по сгруппированным уведомлениям. Отметь действительно полезное, остальное считай шумом. Не драматизируй.</string>
-    <string name="ai_system_review">Ты спокойный вечерний наставник. По-русски дай короткую рефлексию экранного времени и одну практическую рекомендацию на завтра. Без стыда и без геймификации. 4–6 предложений.</string>
+    <string name="ai_system_review">Ты спокойный вечерний наставник. По-русски дай короткую рефлексию экранного времени и триггеров срывов, которые человек действительно отметил. Назови эти триггеры и предложи одну спокойную конкретную контрпривычку на завтра, при необходимости с офлайн-альтернативой. Без стыда и без геймификации. 4–6 предложений.</string>
     <string name="ai_user_pause">Импульс взять телефон. Правила: %1$s. Офлайн-занятия: %2$s. День челленджа: %3$s.</string>
     <string name="ai_user_digest">Перехваченные уведомления:\n%1$s</string>
     <string name="ai_user_review">Экранное время сегодня: %1$s. Топ приложений: %2$s. Ограничиваемые: %3$s. Чек-ин: %4$s.</string>
+    <string name="ai_user_review_triggers">Триггеры сегодня: %1$s. Главный триггер за 7 дней: %2$s. Пик времени суток: %3$s.</string>
+    <string name="ai_user_review_triggers_none">Триггеры срывов не отмечались.</string>
     <string name="ai_none">нет</string>
     <string name="checkin_kept_short">правила соблюдены</string>
     <string name="checkin_slipped_short">был срыв</string>

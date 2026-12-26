@@ -82,6 +82,15 @@ fun ScreenTimeScreen(
 
         MindfulnessPauseSettingsSection(pauseViewModel)
 
+        if (!state.usageGranted) {
+            TriggerLogCard(
+                state = state,
+                onLog = viewModel::logTrigger,
+                onUndo = viewModel::undoLatestTrigger,
+                onClear = viewModel::clearTriggers,
+            )
+        }
+
         if (state.usageGranted) {
             QuietCard {
                 Text(stringResource(R.string.screen_today), style = MaterialTheme.typography.titleMedium)
@@ -149,6 +158,13 @@ fun ScreenTimeScreen(
                     }
                 }
             }
+
+            TriggerLogCard(
+                state = state,
+                onLog = viewModel::logTrigger,
+                onUndo = viewModel::undoLatestTrigger,
+                onClear = viewModel::clearTriggers,
+            )
 
             QuietCard {
                 Text(stringResource(R.string.screen_review_title), style = MaterialTheme.typography.titleMedium)
