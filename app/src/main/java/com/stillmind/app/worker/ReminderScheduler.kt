@@ -22,14 +22,12 @@ class ReminderScheduler(
         }
         enqueue(WORK_MORNING, ReminderWorker.TYPE_MORNING, settings.morningHour, settings.morningMinute)
         enqueue(WORK_EVENING, ReminderWorker.TYPE_EVENING, settings.eveningHour, settings.eveningMinute)
-        enqueue(WORK_DIGEST, ReminderWorker.TYPE_DIGEST, settings.digestHour, settings.digestMinute)
     }
 
     fun cancelAll() {
         val workManager = WorkManager.getInstance(context)
         workManager.cancelUniqueWork(WORK_MORNING)
         workManager.cancelUniqueWork(WORK_EVENING)
-        workManager.cancelUniqueWork(WORK_DIGEST)
     }
 
     private fun enqueue(uniqueName: String, type: String, hour: Int, minute: Int) {
@@ -48,6 +46,5 @@ class ReminderScheduler(
     companion object {
         const val WORK_MORNING = "stillmind_morning"
         const val WORK_EVENING = "stillmind_evening"
-        const val WORK_DIGEST = "stillmind_digest"
     }
 }

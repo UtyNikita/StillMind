@@ -10,6 +10,8 @@ import com.stillmind.app.data.remote.GithubReleasesClient
 import com.stillmind.app.data.remote.OpenAiClient
 import com.stillmind.app.data.repository.StillMindRepository
 import com.stillmind.app.util.UsageStatsReader
+import com.stillmind.app.worker.DigestRunner
+import com.stillmind.app.worker.DigestScheduler
 import com.stillmind.app.worker.ReminderScheduler
 
 class AppContainer(context: Context) {
@@ -19,6 +21,8 @@ class AppContainer(context: Context) {
         challengeDao = database.challengeDao(),
         checkInDao = database.checkInDao(),
         notificationDao = database.capturedNotificationDao(),
+        digestQueueDao = database.digestQueueDao(),
+        latestDigestDao = database.latestDigestDao(),
     )
     val settingsStore = SettingsStore(appContext)
     val pauseSessionManager = MindfulnessPauseSessionManager(PrefsMindfulnessPauseStorage(appContext))
@@ -27,4 +31,6 @@ class AppContainer(context: Context) {
     val githubReleasesClient = GithubReleasesClient()
     val usageStatsReader = UsageStatsReader(appContext)
     val reminderScheduler = ReminderScheduler(appContext, settingsStore)
+    val digestScheduler = DigestScheduler(appContext, settingsStore)
+    val digestRunner = DigestRunner(appContext, this)
 }

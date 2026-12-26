@@ -20,6 +20,7 @@ class StillMindApp : Application() {
         NotificationChannels.ensure(AppLocale.wrap(this))
         scope.launch {
             container.reminderScheduler.rescheduleAll()
+            container.digestScheduler.reschedule()
         }
     }
 }

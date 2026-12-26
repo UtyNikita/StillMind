@@ -61,7 +61,7 @@ data class ReminderSettings(
     val morningMinute: Int = 30,
     val eveningHour: Int = 21,
     val eveningMinute: Int = 0,
-    val digestHour: Int = 20,
+    val digestHour: Int = 18,
     val digestMinute: Int = 0,
 )
 

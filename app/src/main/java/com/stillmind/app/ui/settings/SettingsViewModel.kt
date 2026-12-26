@@ -123,7 +123,7 @@ class SettingsViewModel(
     fun setDigest(hour: Int, minute: Int) {
         viewModelScope.launch {
             container.settingsStore.setDigestTime(hour, minute)
-            container.reminderScheduler.rescheduleAll()
+            container.digestScheduler.reschedule()
         }
     }
 

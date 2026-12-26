@@ -4,20 +4,27 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -36,6 +43,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stillmind.app.R
+import com.stillmind.app.domain.DigestSchedule
+import com.stillmind.app.domain.DigestSummary
+import com.stillmind.app.domain.LatestDigest
 import com.stillmind.app.ui.components.AppPickerDialog
 import com.stillmind.app.ui.components.PermissionBanner
 import com.stillmind.app.ui.components.QuietCard
@@ -44,6 +54,7 @@ import com.stillmind.app.ui.components.TimeRow
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +65,8 @@ fun NotificationsScreen(viewModel: NotificationsViewModel) {
     var showApps by remember { mutableStateOf(false) }
     var editingStart by remember { mutableStateOf(false) }
     var editingEnd by remember { mutableStateOf(false) }
+    var editingDigestTime by remember { mutableStateOf(false) }
+    var digestItemsExpanded by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -138,8 +151,18 @@ fun NotificationsScreen(viewModel: NotificationsViewModel) {
                 Text(stringResource(R.string.notifications_pick_apps))
             }
         }
+        DigestCard(
+            state = state,
+            itemsExpanded = digestItemsExpanded,
+            onToggleExpanded = { digestItemsExpanded = !digestItemsExpanded },
+            onEnabledChange = viewModel::setDigestEnabled,
+            onPreset = { hour -> viewModel.setDigestTime(hour, 0) },
+            onPickTime = { editingDigestTime = true },
+            onCompile = viewModel::compileDigestNow,
+            onClear = viewModel::clearDigestQueue,
+        )
         QuietCard {
-            Text(stringResource(R.string.notifications_digest_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.notifications_log_title), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             if (state.groups.isEmpty()) {
                 Text(
@@ -148,50 +171,8 @@ fun NotificationsScreen(viewModel: NotificationsViewModel) {
                 )
             } else {
                 state.groups.forEach { group ->
-                    Text(
-                        "${group.appLabel} · ${stringResource(R.string.notifications_group_count, group.items.size)}",
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    group.items.take(4).forEach { item ->
-                        val stamp = DateTimeFormatter.ofPattern("HH:mm")
-                            .format(Instant.ofEpochMilli(item.postedAt).atZone(ZoneId.systemDefault()))
-                        Text(
-                            "${item.title.ifBlank { item.appLabel }} — ${item.text}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            stringResource(R.string.notifications_captured_at, stamp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
+                    CapturedGroup(group)
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = viewModel::generateDigest,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.digestLoading,
-            ) {
-                Text(
-                    if (state.digestLoading) {
-                        stringResource(R.string.notifications_digest_loading)
-                    } else {
-                        stringResource(R.string.notifications_generate_digest)
-                    },
-                )
-            }
-            if (state.digestText.isNotBlank()) {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    if (state.digestFromAi) stringResource(R.string.ai_badge) else stringResource(R.string.demo_badge),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(state.digestText)
             }
             if (state.groups.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
@@ -234,6 +215,180 @@ fun NotificationsScreen(viewModel: NotificationsViewModel) {
             },
         )
     }
+    if (editingDigestTime) {
+        TimePickerDialog(
+            initialMinutes = state.digest.hour * 60 + state.digest.minute,
+            onDismiss = { editingDigestTime = false },
+            onConfirm = { minutes ->
+                viewModel.setDigestTime(minutes / 60, minutes % 60)
+                editingDigestTime = false
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun DigestCard(
+    state: NotificationsUiState,
+    itemsExpanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    onEnabledChange: (Boolean) -> Unit,
+    onPreset: (Int) -> Unit,
+    onPickTime: () -> Unit,
+    onCompile: () -> Unit,
+    onClear: () -> Unit,
+) {
+    QuietCard {
+        Text(stringResource(R.string.notifications_digest_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.digest_subtitle),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.digest_enabled))
+            Switch(checked = state.digest.enabled, onCheckedChange = onEnabledChange)
+        }
+        Spacer(Modifier.height(12.dp))
+        TimeRow(
+            label = stringResource(R.string.digest_delivery_time),
+            value = formatMinutes(state.digest.hour * 60 + state.digest.minute),
+            onClick = onPickTime,
+        )
+        Spacer(Modifier.height(8.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            DigestSchedule.PRESET_HOURS.forEach { hour ->
+                val selected = state.digest.hour == hour && state.digest.minute == 0
+                FilterChip(
+                    selected = selected,
+                    onClick = { onPreset(hour) },
+                    label = { Text(formatMinutes(hour * 60)) },
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            if (state.digestQueue.isEmpty()) {
+                stringResource(R.string.digest_queue_empty)
+            } else {
+                stringResource(R.string.digest_queue_count, state.digestQueue.size)
+            },
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(12.dp))
+        Button(
+            onClick = onCompile,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.digestLoading,
+        ) {
+            if (state.digestLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.notifications_digest_loading))
+            } else {
+                Text(stringResource(R.string.digest_compile_now))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onClear,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = state.digestQueue.isNotEmpty() && !state.digestLoading,
+        ) {
+            Text(stringResource(R.string.digest_clear))
+        }
+        state.digestStatus?.let { status ->
+            Spacer(Modifier.height(8.dp))
+            Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        state.latestDigest?.let { digest ->
+            Spacer(Modifier.height(16.dp))
+            LatestDigestSection(
+                digest = digest,
+                expanded = itemsExpanded,
+                onToggleExpanded = onToggleExpanded,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LatestDigestSection(
+    digest: LatestDigest,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+) {
+    val stamp = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .format(Instant.ofEpochMilli(digest.generatedAt).atZone(ZoneId.systemDefault()))
+    Text(stringResource(R.string.digest_latest_title), style = MaterialTheme.typography.titleSmall)
+    Spacer(Modifier.height(4.dp))
+    Text(
+        stringResource(R.string.digest_latest_meta, stamp, digest.itemCount),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(4.dp))
+    Text(
+        if (digest.fromAi) stringResource(R.string.ai_badge) else stringResource(R.string.digest_local_badge),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(digest.summary)
+    if (digest.items.isNotEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onToggleExpanded) {
+            Text(
+                if (expanded) {
+                    stringResource(R.string.digest_hide_items)
+                } else {
+                    stringResource(R.string.digest_show_items)
+                },
+            )
+        }
+        if (expanded) {
+            DigestSummary.groups(digest.items).forEach { group ->
+                CapturedGroup(group)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CapturedGroup(group: com.stillmind.app.domain.NotificationGroup) {
+    Text(
+        "${group.appLabel} · ${stringResource(R.string.notifications_group_count, group.items.size)}",
+        style = MaterialTheme.typography.titleSmall,
+    )
+    group.items.take(8).forEach { item ->
+        val stamp = DateTimeFormatter.ofPattern("HH:mm")
+            .format(Instant.ofEpochMilli(item.postedAt).atZone(ZoneId.systemDefault()))
+        Text(
+            "${item.title.ifBlank { item.appLabel }} — ${item.text}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            stringResource(R.string.notifications_captured_at, stamp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Spacer(Modifier.height(8.dp))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

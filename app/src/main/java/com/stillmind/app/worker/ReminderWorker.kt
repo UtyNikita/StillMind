@@ -26,11 +26,6 @@ class ReminderWorker(
                 localized.getString(R.string.notify_evening_title),
                 localized.getString(R.string.notify_evening_body),
             )
-            TYPE_DIGEST -> Triple(
-                1003,
-                localized.getString(R.string.notify_digest_title),
-                localized.getString(R.string.notify_digest_body),
-            )
             else -> return Result.success()
         }
         NotificationChannels.show(localized, id, title, body)
@@ -43,6 +38,5 @@ class ReminderWorker(
         const val KEY_TYPE = "type"
         const val TYPE_MORNING = "morning"
         const val TYPE_EVENING = "evening"
-        const val TYPE_DIGEST = "digest"
     }
 }

@@ -70,13 +70,27 @@
     <string name="notifications_noisy_apps">Laute Apps</string>
     <string name="notifications_pick_apps">Apps auswählen</string>
     <string name="notifications_no_apps">Keine Apps ausgewählt — der Filter blendet nichts aus</string>
-    <string name="notifications_digest_title">Mitteilungsübersicht</string>
+    <string name="notifications_digest_title">Mitteilungsdigest</string>
     <string name="notifications_digest_empty">Noch keine abgefangenen Mitteilungen</string>
     <string name="notifications_generate_digest">Übersicht erstellen</string>
-    <string name="notifications_digest_loading">Wir stellen eine ruhige Übersicht zusammen…</string>
+    <string name="notifications_digest_loading">Wir stellen einen ruhigen Digest zusammen…</string>
     <string name="notifications_group_count">%1$d</string>
     <string name="notifications_clear">Protokoll leeren</string>
     <string name="notifications_captured_at">%1$s</string>
+    <string name="notifications_log_title">Abgefangene Mitteilungen</string>
+    <string name="digest_subtitle">Stummgeschaltete Hinweise warten hier und kommen als eine ruhige Zusammenfassung</string>
+    <string name="digest_enabled">Täglichen Digest sammeln</string>
+    <string name="digest_delivery_time">Zustellzeit</string>
+    <string name="digest_queue_count">%1$d Mitteilungen in der Warteschlange</string>
+    <string name="digest_queue_empty">Keine Mitteilungen in der Warteschlange</string>
+    <string name="digest_compile_now">Digest jetzt erstellen</string>
+    <string name="digest_clear">Leeren</string>
+    <string name="digest_empty_manual">Im Digest sind noch keine Mitteilungen</string>
+    <string name="digest_latest_title">Letzter Digest</string>
+    <string name="digest_latest_meta">%1$s · %2$d Einträge</string>
+    <string name="digest_local_badge">Lokal</string>
+    <string name="digest_show_items">Enthaltene Mitteilungen zeigen</string>
+    <string name="digest_hide_items">Enthaltene Mitteilungen ausblenden</string>
 
     <string name="screen_title">Bildschirmzeit</string>
     <string name="screen_subtitle">Ein ruhiger Blick darauf, wohin die Aufmerksamkeit geht</string>
@@ -120,7 +134,7 @@
     <string name="settings_reminders_enabled">Erinnerungen einschalten</string>
     <string name="settings_morning">Morgenintention</string>
     <string name="settings_evening">Abendlicher Check-in</string>
-    <string name="settings_digest">Erinnerung an die Übersicht</string>
+    <string name="settings_digest">Zustellzeit des Digests</string>
     <string name="settings_permissions">Berechtigungen</string>
     <string name="settings_permission_notifications_listener">Zugriff auf Mitteilungen</string>
     <string name="settings_permission_usage">Nutzungsdaten</string>
@@ -152,24 +166,26 @@
     <string name="ai_badge">KI</string>
 
     <string name="channel_reminders">StillMind-Erinnerungen</string>
-    <string name="channel_reminders_desc">Morgenintentionen, abendliche Check-ins und Übersichten</string>
+    <string name="channel_reminders_desc">Morgenintentionen und abendliche Check-ins</string>
+    <string name="channel_digest">Mitteilungsdigest</string>
+    <string name="channel_digest_desc">Eine ruhige tägliche Zusammenfassung stummgeschalteter Mitteilungen</string>
     <string name="notify_morning_title">Morgenintention</string>
     <string name="notify_morning_body">Wähle eine Regel, die dir heute besonders wichtig ist.</string>
     <string name="notify_evening_title">Abendlicher Check-in</string>
     <string name="notify_evening_body">Halte fest, ob du die Regeln des Tages eingehalten hast.</string>
-    <string name="notify_digest_title">Mitteilungsübersicht</string>
+    <string name="notify_digest_title">Mitteilungsdigest</string>
     <string name="notify_digest_body">Du kannst in Ruhe ansehen, was wirklich deine Aufmerksamkeit gebraucht hat.</string>
 
-    <string name="digest_fallback_header">Kurze Übersicht ohne KI:</string>
+    <string name="digest_fallback_header">Kurzer Digest ohne KI:</string>
     <string name="digest_fallback_line">%1$s: %2$d</string>
-    <string name="digest_fallback_empty">Keine abgefangenen Mitteilungen. Es gibt nichts auszuwerten.</string>
+    <string name="digest_fallback_empty">Im Digest sind noch keine Mitteilungen. Es gibt nichts auszuwerten.</string>
     <string name="review_fallback">Heute hat der Bildschirm %1$s beansprucht. %2$s Für morgen reicht ein kleiner Schritt: Leg das Telefon in der ersten und letzten halben Stunde des Tages weg.</string>
     <string name="review_fallback_kept">Check-in des Tages: Regeln eingehalten.</string>
     <string name="review_fallback_slipped">Check-in des Tages: Es gab einen Ausrutscher — das sind Daten, kein Urteil.</string>
     <string name="review_fallback_none">Für heute gibt es noch keinen Check-in.</string>
 
     <string name="ai_system_pause">Du bist ein ruhiger Coach für digitalen Minimalismus. Antworte auf Deutsch, kurz, ohne Druck und ohne Spielmechaniken. Hilf der Person, den Impuls zum Telefon zu überstehen und eine Offline-Aktivität zu wählen. 4–6 Sätze.</string>
-    <string name="ai_system_digest">Du bist eine Assistenz für digitalen Minimalismus. Trenne auf Deutsch kurz das Wichtige vom Lärm in der Mitteilungsliste. Dramatisiere nicht. 5–8 Sätze.</string>
+    <string name="ai_system_digest">Du bist eine Assistenz für digitalen Minimalismus. Schreibe auf Deutsch eine ruhige Zusammenfassung in 2–4 Zeilen zu den gruppierten Mitteilungen. Hebe wirklich Nützliches hervor und behandle den Rest als Lärm. Dramatisiere nicht.</string>
     <string name="ai_system_review">Du bist ein ruhiger Abendmentor. Antworte auf Deutsch. Gib eine kurze Reflexion zur Bildschirmzeit und einen praktischen Vorschlag für morgen. Ohne Scham und ohne Gamification. 4–6 Sätze.</string>
     <string name="ai_user_pause">Impuls, zum Telefon zu greifen. Regeln: %1$s. Offline-Aktivitäten: %2$s. Challenge-Tag: %3$s.</string>
     <string name="ai_user_digest">Abgefangene Mitteilungen:\n%1$s</string>
