@@ -1,0 +1,103 @@
+package com.stillmind.app.ui.pause
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.stillmind.app.StillMindApp
+import com.stillmind.app.domain.MindfulnessPauseLogic
+import com.stillmind.app.ui.theme.StillMindTheme
+import com.stillmind.app.util.InstalledApps
+
+class MindfulnessPauseActivity : AppCompatActivity() {
+    private var targetPackage by mutableStateOf("")
+    private var targetLabel by mutableStateOf("")
+    private var attemptNumber by mutableIntStateOf(1)
+    private var pauseDurationSeconds by mutableIntStateOf(MindfulnessPauseLogic.DEFAULT_PAUSE_SECONDS)
+    private var sessionResolved = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    closeToHome()
+                }
+            },
+        )
+        if (!bindFromIntent(intent)) {
+            finish()
+            return
+        }
+        setContent {
+            StillMindTheme(darkTheme = true) {
+                MindfulnessPauseScreen(
+                    appLabel = targetLabel,
+                    attemptNumber = attemptNumber,
+                    pauseDurationSeconds = pauseDurationSeconds,
+                    onClose = ::closeToHome,
+                    onOpenForMinutes = ::openForMinutes,
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        sessionResolved = false
+        if (!bindFromIntent(intent)) {
+            finish()
+        }
+    }
+
+    private fun bindFromIntent(intent: Intent): Boolean {
+        val packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
+        if (packageName.isBlank()) return false
+        targetPackage = packageName
+        targetLabel = intent.getStringExtra(EXTRA_LABEL)
+            ?.takeIf { it.isNotBlank() }
+            ?: InstalledApps.labelFor(this, packageName)
+        attemptNumber = intent.getIntExtra(EXTRA_ATTEMPT, 1).coerceAtLeast(1)
+        pauseDurationSeconds = MindfulnessPauseLogic.normalizeDuration(
+            intent.getIntExtra(EXTRA_DURATION_SECONDS, MindfulnessPauseLogic.DEFAULT_PAUSE_SECONDS),
+        )
+        return true
+    }
+
+    private fun closeToHome() {
+        if (sessionResolved) return
+        sessionResolved = true
+        pauseManager().recordPrevented()
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        startActivity(home)
+        finish()
+    }
+
+    private fun openForMinutes(minutes: Int) {
+        if (sessionResolved) return
+        sessionResolved = true
+        pauseManager().grantTimedAllowance(targetPackage, minutes)
+        finish()
+    }
+
+    private fun pauseManager() =
+        (application as StillMindApp).container.pauseSessionManager
+
+    companion object {
+        const val EXTRA_PACKAGE = "target_package"
+        const val EXTRA_LABEL = "target_label"
+        const val EXTRA_ATTEMPT = "attempt_number"
+        const val EXTRA_DURATION_SECONDS = "pause_duration_seconds"
+    }
+}

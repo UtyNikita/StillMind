@@ -124,6 +124,7 @@
     <string name="settings_permissions">Разрешения</string>
     <string name="settings_permission_notifications_listener">Доступ к уведомлениям</string>
     <string name="settings_permission_usage">Статистика использования</string>
+    <string name="settings_permission_accessibility">Спецвозможности для паузы осознанности</string>
     <string name="settings_permission_post">Показ уведомлений</string>
     <string name="settings_permission_on">Включено</string>
     <string name="settings_permission_off">Выключено</string>
@@ -177,4 +178,30 @@
     <string name="checkin_kept_short">правила соблюдены</string>
     <string name="checkin_slipped_short">был срыв</string>
     <string name="checkin_none_short">ещё не отмечено</string>
+
+    <string name="pause_title">Пауза осознанности</string>
+    <string name="pause_subtitle">Короткий вдох перед открытием отвлекающего приложения</string>
+    <string name="pause_enabled">Пауза перед выбранными приложениями</string>
+    <string name="pause_accessibility_on">Служба спецвозможностей включена</string>
+    <string name="pause_accessibility_off">Служба спецвозможностей выключена</string>
+    <string name="pause_open_accessibility">Открыть настройки спецвозможностей</string>
+    <string name="pause_restricted_settings">Если APK установлен не из Play Маркета, Android может заблокировать переключатель. Откройте сведения о приложении StillMind, выберите «Разрешить ограниченные настройки» и затем включите службу.</string>
+    <string name="pause_apps_title">Приложения с паузой</string>
+    <string name="pause_pick_apps">Выбрать приложения</string>
+    <string name="pause_no_apps">Приложения не выбраны — пауза ничего не остановит</string>
+    <string name="pause_duration_title">Длительность паузы</string>
+    <string name="pause_duration_seconds">%1$d с</string>
+    <string name="pause_today_title">Сегодня</string>
+    <string name="pause_today_intercepted">Перехвачено открытий: %1$d</string>
+    <string name="pause_today_saved">Закрыто вместо открытия: %1$d</string>
+    <string name="pause_today_continued">Открыто осознанно: %1$d</string>
+    <string name="pause_prompt">Сделай глубокий вдох. Точно хочешь открыть %1$s?</string>
+    <string name="pause_attempt">Попытка №%1$d за сегодня</string>
+    <string name="pause_countdown">%1$d…</string>
+    <string name="pause_ready">Теперь можно выбрать</string>
+    <string name="pause_close">Закрыть</string>
+    <string name="pause_open_5">Открыть на 5 мин</string>
+    <string name="pause_open_15">Открыть на 15 мин</string>
+    <string name="pause_breathe">Дыши медленно</string>
+    <string name="pause_accessibility_description">Замечает, когда выбранное приложение выходит на передний план, чтобы StillMind предложил короткую паузу. Содержимое экрана не читается.</string>
 </resources>

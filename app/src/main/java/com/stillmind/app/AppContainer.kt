@@ -2,8 +2,10 @@ package com.stillmind.app
 
 import android.content.Context
 import com.stillmind.app.data.local.StillMindDatabase
+import com.stillmind.app.data.prefs.PrefsMindfulnessPauseStorage
 import com.stillmind.app.data.prefs.SecureApiKeyStore
 import com.stillmind.app.data.prefs.SettingsStore
+import com.stillmind.app.domain.MindfulnessPauseSessionManager
 import com.stillmind.app.data.remote.GithubReleasesClient
 import com.stillmind.app.data.remote.OpenAiClient
 import com.stillmind.app.data.repository.StillMindRepository
@@ -19,6 +21,7 @@ class AppContainer(context: Context) {
         notificationDao = database.capturedNotificationDao(),
     )
     val settingsStore = SettingsStore(appContext)
+    val pauseSessionManager = MindfulnessPauseSessionManager(PrefsMindfulnessPauseStorage(appContext))
     val apiKeyStore = SecureApiKeyStore(appContext)
     val openAiClient = OpenAiClient(apiKeyStore)
     val githubReleasesClient = GithubReleasesClient()

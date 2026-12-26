@@ -196,6 +196,12 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
             Spacer(Modifier.height(8.dp))
             PermissionLine(
+                title = stringResource(R.string.settings_permission_accessibility),
+                granted = state.accessibilityGranted,
+                onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+            )
+            Spacer(Modifier.height(8.dp))
+            PermissionLine(
                 title = stringResource(R.string.settings_permission_post),
                 granted = state.postGranted,
                 onClick = {
