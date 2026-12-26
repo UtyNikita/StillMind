@@ -46,6 +46,8 @@ import com.stillmind.app.R
 import com.stillmind.app.domain.DigestSchedule
 import com.stillmind.app.domain.DigestSummary
 import com.stillmind.app.domain.LatestDigest
+import com.stillmind.app.domain.QuietHoursLogic
+import com.stillmind.app.domain.QuietHoursWindow
 import com.stillmind.app.ui.components.AppPickerDialog
 import com.stillmind.app.ui.components.PermissionBanner
 import com.stillmind.app.ui.components.QuietCard
@@ -67,6 +69,8 @@ fun NotificationsScreen(viewModel: NotificationsViewModel) {
     var editingEnd by remember { mutableStateOf(false) }
     var editingDigestTime by remember { mutableStateOf(false) }
     var digestItemsExpanded by remember { mutableStateOf(false) }
+    var editingQuietWindow by remember { mutableStateOf<QuietHoursWindow?>(null) }
+    var creatingQuietWindow by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -151,6 +155,14 @@ fun NotificationsScreen(viewModel: NotificationsViewModel) {
                 Text(stringResource(R.string.notifications_pick_apps))
             }
         }
+        QuietHoursCard(
+            state = state,
+            onEnabledChange = viewModel::setQuietHoursEnabled,
+            onAllowWhitelistedChange = viewModel::setQuietHoursAllowWhitelistedApps,
+            onWindowEnabledChange = viewModel::setQuietHoursWindowEnabled,
+            onEditWindow = { editingQuietWindow = it },
+            onAddWindow = { creatingQuietWindow = true },
+        )
         DigestCard(
             state = state,
             itemsExpanded = digestItemsExpanded,
@@ -223,6 +235,37 @@ fun NotificationsScreen(viewModel: NotificationsViewModel) {
                 viewModel.setDigestTime(minutes / 60, minutes % 60)
                 editingDigestTime = false
             },
+        )
+    }
+    editingQuietWindow?.let { window ->
+        QuietHoursWindowDialog(
+            initial = window,
+            isNew = false,
+            onDismiss = { editingQuietWindow = null },
+            onSave = {
+                viewModel.saveQuietHoursWindow(it)
+                editingQuietWindow = null
+            },
+            onDelete = if (window.isCustom) {
+                {
+                    viewModel.deleteQuietHoursWindow(window.id)
+                    editingQuietWindow = null
+                }
+            } else {
+                null
+            },
+        )
+    }
+    if (creatingQuietWindow) {
+        QuietHoursWindowDialog(
+            initial = QuietHoursLogic.newCustomWindow(),
+            isNew = true,
+            onDismiss = { creatingQuietWindow = false },
+            onSave = {
+                viewModel.saveQuietHoursWindow(it)
+                creatingQuietWindow = false
+            },
+            onDelete = null,
         )
     }
 }

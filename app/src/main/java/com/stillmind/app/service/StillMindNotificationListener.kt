@@ -6,13 +6,14 @@ import android.service.notification.StatusBarNotification
 import com.stillmind.app.StillMindApp
 import com.stillmind.app.domain.CapturedNotification
 import com.stillmind.app.domain.DigestQueue
-import com.stillmind.app.domain.NotificationFilterLogic
+import com.stillmind.app.domain.NotificationExemptions
+import com.stillmind.app.domain.NotificationSilenceLogic
 import com.stillmind.app.util.InstalledApps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.time.LocalTime
+import java.time.LocalDateTime
 
 class StillMindNotificationListener : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -20,14 +21,20 @@ class StillMindNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val app = application as? StillMindApp ?: return
         scope.launch {
-            val settings = app.container.settingsStore.currentFilter()
-            val now = LocalTime.now()
-            val nowMinutes = now.hour * 60 + now.minute
-            val shouldSilence = NotificationFilterLogic.shouldSilence(
+            val filter = app.container.settingsStore.currentFilter()
+            val quietHours = app.container.settingsStore.currentQuietHours()
+            val now = LocalDateTime.now()
+            val exempt = NotificationExemptions.isExempt(
+                flags = sbn.notification.flags,
+                category = sbn.notification.category,
+            )
+            val shouldSilence = NotificationSilenceLogic.shouldSilence(
                 packageName = sbn.packageName,
                 ownPackage = packageName,
-                settings = settings,
-                nowMinutes = nowMinutes,
+                filter = filter,
+                quietHours = quietHours,
+                now = now,
+                exempt = exempt,
             )
             if (!shouldSilence) return@launch
             if (sbn.packageName == packageName) return@launch
