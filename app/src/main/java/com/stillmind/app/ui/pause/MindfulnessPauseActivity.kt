@@ -22,6 +22,7 @@ import com.stillmind.app.ui.challenge.alternativeTitle
 import com.stillmind.app.ui.theme.StillMindTheme
 import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.InstalledApps
+import com.stillmind.app.widget.StillMindWidgetUpdater
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -116,6 +117,7 @@ class MindfulnessPauseActivity : AppCompatActivity() {
         suggestion = alternativesStore().pick()
         switchedToSuggestion = false
         loggedTriggerId = null
+        StillMindWidgetUpdater.requestUpdate(this)
         return true
     }
 
@@ -128,12 +130,14 @@ class MindfulnessPauseActivity : AppCompatActivity() {
     private fun shuffleSuggestion() {
         suggestion = alternativesStore().pick()
         switchedToSuggestion = false
+        StillMindWidgetUpdater.requestUpdate(this)
     }
 
     private fun doThisInstead() {
         val current = suggestion ?: return
         alternativesStore().markDone(current.id)
         switchedToSuggestion = true
+        StillMindWidgetUpdater.requestUpdate(this)
         closeToHome()
     }
 

@@ -19,6 +19,7 @@ import com.stillmind.app.domain.QuietHoursStatus
 import com.stillmind.app.domain.QuietHoursWindow
 import com.stillmind.app.util.InstalledApps
 import com.stillmind.app.util.PermissionStatus
+import com.stillmind.app.widget.StillMindWidgetUpdater
 import com.stillmind.app.worker.DigestCopyFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -159,7 +160,10 @@ class NotificationsViewModel(
     }
 
     fun setQuietHoursEnabled(enabled: Boolean) {
-        viewModelScope.launch { container.settingsStore.setQuietHoursEnabled(enabled) }
+        viewModelScope.launch {
+            container.settingsStore.setQuietHoursEnabled(enabled)
+            StillMindWidgetUpdater.requestUpdate(context)
+        }
     }
 
     fun setQuietHoursAllowWhitelistedApps(allow: Boolean) {
@@ -172,6 +176,7 @@ class NotificationsViewModel(
             container.settingsStore.setQuietHoursWindows(
                 QuietHoursLogic.withWindowEnabled(current.windows, windowId, enabled),
             )
+            StillMindWidgetUpdater.requestUpdate(context)
         }
     }
 
@@ -181,6 +186,7 @@ class NotificationsViewModel(
             container.settingsStore.setQuietHoursWindows(
                 QuietHoursLogic.upsertWindow(current.windows, window),
             )
+            StillMindWidgetUpdater.requestUpdate(context)
         }
     }
 
@@ -190,6 +196,7 @@ class NotificationsViewModel(
             container.settingsStore.setQuietHoursWindows(
                 QuietHoursLogic.deleteCustomWindow(current.windows, windowId),
             )
+            StillMindWidgetUpdater.requestUpdate(context)
         }
     }
 

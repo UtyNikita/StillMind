@@ -130,6 +130,8 @@ class StillMindRepository(
     suspend fun todayCheckIn(today: LocalDate): DailyCheckIn? =
         checkInDao.get(today.toEpochDay())?.toDomain()
 
+    suspend fun challengeNow(): ChallengeConfig? = challengeDao.get()?.toDomain()
+
     private fun ChallengeEntity.toDomain(): ChallengeConfig = ChallengeConfig(
         startDate = LocalDate.ofEpochDay(startEpochDay),
         rules = decodeList(rulesJson),

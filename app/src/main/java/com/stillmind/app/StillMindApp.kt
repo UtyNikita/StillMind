@@ -2,6 +2,7 @@ package com.stillmind.app
 
 import android.app.Application
 import com.stillmind.app.util.AppLocale
+import com.stillmind.app.widget.StillMindWidgetUpdater
 import com.stillmind.app.worker.NotificationChannels
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ class StillMindApp : Application() {
         scope.launch {
             container.reminderScheduler.rescheduleAll()
             container.digestScheduler.reschedule()
+            StillMindWidgetUpdater.requestUpdate(this@StillMindApp)
         }
     }
 }

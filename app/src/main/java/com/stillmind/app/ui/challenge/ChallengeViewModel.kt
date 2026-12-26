@@ -23,6 +23,7 @@ import com.stillmind.app.domain.ReintroductionProtocolLogic
 import com.stillmind.app.domain.ReintroductionReadiness
 import com.stillmind.app.domain.ServiceReintroductionRule
 import com.stillmind.app.util.InstalledApps
+import com.stillmind.app.widget.StillMindWidgetUpdater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -137,6 +138,7 @@ class ChallengeViewModel(
                 ),
             )
             extra.value = extra.value.copy(setupVisible = false)
+            StillMindWidgetUpdater.requestUpdate(context)
         }
     }
 
@@ -208,6 +210,7 @@ class ChallengeViewModel(
     fun pickAlternative() {
         val picked = container.offlineAlternativesStore.pick(extra.value.durationFilter)
         extra.value = extra.value.copy(suggestion = picked, doneFeedback = false)
+        StillMindWidgetUpdater.requestUpdate(context)
     }
 
     fun markSuggestionDone() {
@@ -215,6 +218,7 @@ class ChallengeViewModel(
         val recorded = container.offlineAlternativesStore.markDone(suggestion.id)
         if (!recorded) return
         extra.value = extra.value.copy(doneFeedback = true)
+        StillMindWidgetUpdater.requestUpdate(context)
         viewModelScope.launch {
             delay(1_600)
             extra.value = extra.value.copy(doneFeedback = false)
@@ -223,6 +227,7 @@ class ChallengeViewModel(
 
     fun addCustomAlternative(title: String, duration: DurationBucket, category: AlternativeCategory) {
         container.offlineAlternativesStore.addCustom(title, duration, category)
+        StillMindWidgetUpdater.requestUpdate(context)
     }
 
     fun updateCustomAlternative(
@@ -232,6 +237,7 @@ class ChallengeViewModel(
         category: AlternativeCategory,
     ) {
         container.offlineAlternativesStore.updateCustom(id, title, duration, category)
+        StillMindWidgetUpdater.requestUpdate(context)
     }
 
     fun deleteCustomAlternative(id: String) {
@@ -239,6 +245,7 @@ class ChallengeViewModel(
         if (extra.value.suggestion?.id == id) {
             extra.value = extra.value.copy(suggestion = null, doneFeedback = false)
         }
+        StillMindWidgetUpdater.requestUpdate(context)
     }
 
     fun hideAlternative(id: String) {
@@ -246,10 +253,12 @@ class ChallengeViewModel(
         if (extra.value.suggestion?.id == id) {
             extra.value = extra.value.copy(suggestion = null, doneFeedback = false)
         }
+        StillMindWidgetUpdater.requestUpdate(context)
     }
 
     fun restoreAlternative(id: String) {
         container.offlineAlternativesStore.setHidden(id, hidden = false)
+        StillMindWidgetUpdater.requestUpdate(context)
     }
 
     fun addReintroductionRule(
