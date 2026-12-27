@@ -138,6 +138,7 @@ class StillMindWidgetStateBuilderTest {
             quietHoursUntil = LocalDateTime.of(2026, 12, 21, 13, 0),
             alternative = OfflineAlternativesLogic.assemble(OfflineAlternativesState()).first { it.id == "read_5_pages" },
             todayOfflineSwitches = 2,
+            plannedBlockLabel = null,
         )
         val completed = inProgress.copy(challenge = WidgetChallengeState.Completed())
         val notStarted = inProgress.copy(
@@ -191,6 +192,7 @@ class StillMindWidgetStateBuilderTest {
             quietUntil = strings.getValue("widget_quiet_until"),
             offlineEmpty = strings.getValue("widget_offline_empty"),
             offlineSwitches = strings.getValue("widget_offline_switches"),
+            plannedBlock = strings.getValue("widget_planned_block"),
         )
     }
 

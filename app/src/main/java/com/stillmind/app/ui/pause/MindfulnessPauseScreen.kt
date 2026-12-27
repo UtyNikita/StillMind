@@ -59,6 +59,7 @@ fun MindfulnessPauseScreen(
     attemptNumber: Int,
     pauseDurationSeconds: Int,
     quietHoursBadge: String? = null,
+    plannedBlockSuggestion: String? = null,
     suggestedTitle: String?,
     switchedToSuggestion: Boolean,
     onClose: () -> Unit,
@@ -166,6 +167,16 @@ fun MindfulnessPauseScreen(
                 },
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        if (!plannedBlockSuggestion.isNullOrBlank()) {
+            Text(
+                text = plannedBlockSuggestion,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 

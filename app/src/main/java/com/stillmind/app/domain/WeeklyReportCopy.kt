@@ -12,6 +12,9 @@ data class WeeklyReportFacts(
     val peakTimeLabel: String?,
     val screenTimeAvailable: Boolean,
     val trendDeltaPercent: Int?,
+    val leisurePlanned: Int = 0,
+    val leisureCompleted: Int = 0,
+    val leisureGoalSummary: String = "",
 ) {
     val trendImproved: Boolean?
         get() = trendDeltaPercent?.takeIf { it != 0 }?.let { it < 0 }
@@ -26,6 +29,8 @@ data class WeeklyReportTemplates(
     val patternWithTrigger: String,
     val patternWithoutTrigger: String,
     val focus: String,
+    val leisure: String,
+    val leisureNone: String,
     val noneLabel: String,
 )
 
@@ -41,6 +46,9 @@ object WeeklyReportCopy {
             facts.alternativesCompleted,
             facts.topTriggerLabel ?: noneLabel,
             facts.peakTimeLabel ?: noneLabel,
+            facts.leisureCompleted,
+            facts.leisurePlanned,
+            facts.leisureGoalSummary.ifBlank { noneLabel },
         )
     }
 
@@ -52,7 +60,8 @@ object WeeklyReportCopy {
             facts.topTriggerLabel ?: templates.noneLabel,
             facts.peakTimeLabel ?: templates.noneLabel,
         )
-        return listOf(improved, pattern, focus).joinToString(separator = "\n\n")
+        val leisure = leisureSection(facts, templates)
+        return listOf(improved, pattern, focus, leisure).joinToString(separator = "\n\n")
     }
 
     private fun improvedSection(facts: WeeklyReportFacts, templates: WeeklyReportTemplates): String {
@@ -72,6 +81,15 @@ object WeeklyReportCopy {
                 templates.improvedUnknown.format(facts.averageLabel, facts.totalLabel)
             }
         }
+    }
+
+    private fun leisureSection(facts: WeeklyReportFacts, templates: WeeklyReportTemplates): String {
+        if (facts.leisurePlanned <= 0) return templates.leisureNone
+        return templates.leisure.format(
+            facts.leisureCompleted,
+            facts.leisurePlanned,
+            facts.leisureGoalSummary.ifBlank { templates.noneLabel },
+        )
     }
 
     private fun patternSection(facts: WeeklyReportFacts, templates: WeeklyReportTemplates): String {

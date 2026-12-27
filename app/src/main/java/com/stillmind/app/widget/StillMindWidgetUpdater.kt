@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import com.stillmind.app.StillMindApp
+import com.stillmind.app.domain.LeisurePlanLogic
 import com.stillmind.app.domain.OfflineAlternativesLogic
 import com.stillmind.app.domain.ScreenTimeAnalytics
 import com.stillmind.app.domain.StillMindWidgetFormatter
@@ -69,6 +70,16 @@ object StillMindWidgetUpdater {
             alternatives = container.offlineAlternativesStore.snapshot()
         }
 
+        val copy = StillMindWidgetCopyFactory.from(localized)
+        val planned = container.leisurePlanRepository.suggestedBlockToday(now)
+        val plannedLabel = planned?.let { block ->
+            String.format(
+                java.util.Locale.ROOT,
+                copy.plannedBlock,
+                LeisurePlanLogic.formatBlockTime(block),
+                block.activity,
+            )
+        }
         val state = StillMindWidgetStateBuilder.build(
             challengeStartDate = challenge?.startDate,
             today = today,
@@ -77,12 +88,13 @@ object StillMindWidgetUpdater {
             quietHours = quietHours,
             now = now,
             alternatives = alternatives,
+            plannedBlockLabel = plannedLabel,
         )
         val title = state.alternative?.let { alternativeTitle(localized, it) }
             ?: OfflineAlternativesLogic.visible(alternatives).firstOrNull()?.let { alternativeTitle(localized, it) }
         val display = StillMindWidgetFormatter.format(
             state = state,
-            copy = StillMindWidgetCopyFactory.from(localized),
+            copy = copy,
             alternativeTitle = title,
         )
 

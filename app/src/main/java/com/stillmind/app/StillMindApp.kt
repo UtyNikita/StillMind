@@ -29,6 +29,7 @@ class StillMindApp : Application() {
         scope.launch {
             container.reminderScheduler.rescheduleAll()
             container.digestScheduler.reschedule()
+            container.weeklyPlanScheduler.reschedule()
             StillMindWidgetUpdater.requestUpdate(this@StillMindApp)
         }
     }

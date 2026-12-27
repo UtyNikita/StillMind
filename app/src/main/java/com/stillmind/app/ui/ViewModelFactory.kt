@@ -7,6 +7,7 @@ import com.stillmind.app.AppContainer
 import com.stillmind.app.ui.challenge.ChallengeViewModel
 import com.stillmind.app.ui.notifications.NotificationsViewModel
 import com.stillmind.app.ui.pause.MindfulnessPauseViewModel
+import com.stillmind.app.ui.plan.PlanViewModel
 import com.stillmind.app.ui.screen.ScreenTimeViewModel
 import com.stillmind.app.ui.settings.SettingsViewModel
 import com.stillmind.app.util.AppLocale
@@ -28,6 +29,8 @@ class StillMindViewModelFactory(
                 ScreenTimeViewModel(container, localizedContext)
             modelClass.isAssignableFrom(MindfulnessPauseViewModel::class.java) ->
                 MindfulnessPauseViewModel(container, localizedContext)
+            modelClass.isAssignableFrom(PlanViewModel::class.java) ->
+                PlanViewModel(container, localizedContext)
             modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
                 SettingsViewModel(container, localizedContext)
             else -> error("Unknown ViewModel ${modelClass.name}")

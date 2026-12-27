@@ -24,6 +24,9 @@ class WeeklyReportCopyTest {
                 peakTimeLabel = strings.getValue("trigger_time_evening"),
                 screenTimeAvailable = true,
                 trendDeltaPercent = -18,
+                leisurePlanned = 6,
+                leisureCompleted = 4,
+                leisureGoalSummary = "Read: 2",
             )
             val prompt = WeeklyReportCopy.userPrompt(
                 template = strings.getValue("ai_user_weekly"),
@@ -38,6 +41,9 @@ class WeeklyReportCopyTest {
             assertTrue(folder, prompt.contains("5"))
             assertTrue(folder, prompt.contains(strings.getValue("trigger_boredom")))
             assertTrue(folder, prompt.contains(strings.getValue("trigger_time_evening")))
+            assertTrue(folder, prompt.contains("4"))
+            assertTrue(folder, prompt.contains("6"))
+            assertTrue(folder, prompt.contains("Read: 2"))
 
             val fallback = WeeklyReportCopy.fallback(facts, templates(strings))
             assertTrue(folder, fallback.contains("1."))
@@ -48,6 +54,9 @@ class WeeklyReportCopyTest {
             assertTrue(folder, fallback.contains("5"))
             assertTrue(folder, fallback.contains("2.") || fallback.contains("2 "))
             assertTrue(folder, fallback.contains("3.") || fallback.contains("3 "))
+            assertTrue(folder, fallback.contains("4"))
+            assertTrue(folder, fallback.contains("6"))
+            assertTrue(folder, fallback.contains("Read: 2"))
         }
     }
 
@@ -67,6 +76,8 @@ class WeeklyReportCopyTest {
                 peakTimeLabel = null,
                 screenTimeAvailable = true,
                 trendDeltaPercent = null,
+                leisurePlanned = 0,
+                leisureCompleted = 0,
             )
             val fallback = WeeklyReportCopy.fallback(facts, templates(strings))
             assertTrue(folder, fallback.contains("1 h 10 min"))
@@ -75,6 +86,7 @@ class WeeklyReportCopyTest {
             val unknown = strings.getValue("weekly_fallback_improved_unknown")
                 .format("1 h 10 min", "8 h")
             assertEquals(folder, unknown, fallback.substringBefore("\n\n"))
+            assertTrue(folder, fallback.contains(strings.getValue("weekly_fallback_leisure_none").substringAfter("\n")))
         }
     }
 
@@ -93,6 +105,8 @@ class WeeklyReportCopyTest {
             peakTimeLabel = null,
             screenTimeAvailable = false,
             trendDeltaPercent = null,
+            leisurePlanned = 0,
+            leisureCompleted = 0,
         )
         val fallback = WeeklyReportCopy.fallback(facts, templates(strings))
         assertTrue(fallback.contains("3"))
@@ -110,6 +124,8 @@ class WeeklyReportCopyTest {
         patternWithTrigger = strings.getValue("weekly_fallback_pattern_trigger"),
         patternWithoutTrigger = strings.getValue("weekly_fallback_pattern_no_trigger"),
         focus = strings.getValue("weekly_fallback_focus"),
+        leisure = strings.getValue("weekly_fallback_leisure"),
+        leisureNone = strings.getValue("weekly_fallback_leisure_none"),
         noneLabel = strings.getValue("ai_none"),
     )
 

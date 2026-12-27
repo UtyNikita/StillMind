@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.stillmind.app.R
 import com.stillmind.app.StillMindApp
+import com.stillmind.app.domain.LeisurePlanLogic
 import com.stillmind.app.domain.MindfulnessPauseLogic
 import com.stillmind.app.domain.OfflineAlternative
 import com.stillmind.app.domain.QuietHoursLogic
@@ -36,6 +37,7 @@ class MindfulnessPauseActivity : AppCompatActivity() {
     private var suggestion by mutableStateOf<OfflineAlternative?>(null)
     private var switchedToSuggestion by mutableStateOf(false)
     private var quietHoursBadge by mutableStateOf<String?>(null)
+    private var plannedBlockSuggestion by mutableStateOf<String?>(null)
     private var sessionResolved = false
     private var loggedTriggerId: String? = null
 
@@ -59,6 +61,7 @@ class MindfulnessPauseActivity : AppCompatActivity() {
             return
         }
         refreshQuietHoursBadge()
+        refreshPlannedBlockSuggestion()
         setContent {
             StillMindTheme(darkTheme = true) {
                 val localized = AppLocale.wrap(this)
@@ -67,6 +70,7 @@ class MindfulnessPauseActivity : AppCompatActivity() {
                     attemptNumber = attemptNumber,
                     pauseDurationSeconds = pauseDurationSeconds,
                     quietHoursBadge = quietHoursBadge,
+                    plannedBlockSuggestion = plannedBlockSuggestion,
                     suggestedTitle = suggestion?.let { alternativeTitle(localized, it) },
                     switchedToSuggestion = switchedToSuggestion,
                     onClose = ::closeToHome,
@@ -89,6 +93,21 @@ class MindfulnessPauseActivity : AppCompatActivity() {
             finish()
         } else {
             refreshQuietHoursBadge()
+            refreshPlannedBlockSuggestion()
+        }
+    }
+
+    private fun refreshPlannedBlockSuggestion() {
+        val app = application as? StillMindApp ?: return
+        val block = app.container.leisurePlanRepository.suggestedBlockToday()
+        plannedBlockSuggestion = if (block != null) {
+            AppLocale.wrap(this).getString(
+                R.string.pause_plan_suggestion,
+                LeisurePlanLogic.formatBlockTime(block),
+                block.activity,
+            )
+        } else {
+            null
         }
     }
 

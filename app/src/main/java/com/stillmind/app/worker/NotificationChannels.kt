@@ -16,6 +16,7 @@ object NotificationChannels {
     const val REMINDERS = "stillmind_reminders"
     const val DIGEST = "stillmind_digest"
     const val DIGEST_NOTIFICATION_ID = 2001
+    const val PLAN_NOTIFICATION_ID = 1003
 
     fun ensure(context: Context) {
         val localized = AppLocale.wrap(context)
@@ -51,6 +52,32 @@ object NotificationChannels {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         NotificationManagerCompat.from(localized).notify(id, notification)
+    }
+
+    fun showPlanReminder(context: Context, title: String, body: String) {
+        val localized = AppLocale.wrap(context)
+        if (!PermissionStatus.hasPostNotifications(localized)) return
+        ensure(localized)
+        val intent = Intent(localized, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_OPEN_PLAN, true)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            localized,
+            PLAN_NOTIFICATION_ID,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(localized, REMINDERS)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        NotificationManagerCompat.from(localized).notify(PLAN_NOTIFICATION_ID, notification)
     }
 
     fun showDigest(context: Context, title: String, body: String) {

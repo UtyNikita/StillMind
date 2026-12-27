@@ -21,6 +21,7 @@ data class StillMindWidgetState(
     val quietHoursUntil: LocalDateTime?,
     val alternative: OfflineAlternative?,
     val todayOfflineSwitches: Int,
+    val plannedBlockLabel: String? = null,
 ) {
     val challengeProgress: Int
         get() = when (val current = challenge) {
@@ -47,6 +48,7 @@ data class StillMindWidgetCopy(
     val quietUntil: String,
     val offlineEmpty: String,
     val offlineSwitches: String,
+    val plannedBlock: String,
 )
 
 data class StillMindWidgetDisplay(
