@@ -18,7 +18,9 @@ object StillMindWidgetFormatter {
             challengeProgressMax = state.challengeProgressMax,
             screenTimeLabel = formatScreenTime(state.screenTimeMinutes, copy),
             quietHoursLabel = formatQuietUntil(state.quietHoursUntil, copy),
-            alternativeTitle = alternativeTitle?.takeIf { it.isNotBlank() } ?: copy.offlineEmpty,
+            alternativeTitle = state.plannedBlockLabel?.takeIf { it.isNotBlank() }
+                ?: alternativeTitle?.takeIf { it.isNotBlank() }
+                ?: copy.offlineEmpty,
             offlineSwitchesLabel = formatOfflineSwitches(state.todayOfflineSwitches, copy),
         )
     }

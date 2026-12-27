@@ -18,6 +18,7 @@ object StillMindWidgetCopyFactory {
             quietUntil = localized.getString(R.string.widget_quiet_until),
             offlineEmpty = localized.getString(R.string.widget_offline_empty),
             offlineSwitches = localized.getString(R.string.widget_offline_switches),
+            plannedBlock = localized.getString(R.string.widget_planned_block),
         )
     }
 }

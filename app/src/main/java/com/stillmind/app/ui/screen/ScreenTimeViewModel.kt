@@ -18,6 +18,8 @@ import com.stillmind.app.domain.ScreenTimePeriodSummary
 import com.stillmind.app.domain.TimeOfDayBucket
 import com.stillmind.app.domain.TriggerLogEntry
 import com.stillmind.app.domain.TriggerReviewFacts
+import com.stillmind.app.domain.LeisurePlanLogic
+import com.stillmind.app.domain.LeisureSeasonLogic
 import com.stillmind.app.domain.WeeklyReportCopy
 import com.stillmind.app.domain.WeeklyReportFacts
 import com.stillmind.app.domain.WeeklyReportTemplates
@@ -343,6 +345,16 @@ class ScreenTimeViewModel(
         val triggers = container.triggerLogRepository.analyticsLast7Days()
         val trendLabel = formatDelta(week.deltaPercent)
         val screenAvailable = granted || week.totalMinutes > 0
+        val leisure = LeisurePlanLogic.lastSevenDaysSummary(
+            blocks = container.leisurePlanRepository.snapshot().weeklyBlocks,
+            today = today,
+        )
+        val season = LeisureSeasonLogic.current(today)
+        val goals = LeisurePlanLogic.planFor(container.leisurePlanRepository.snapshot(), season.id).goals
+        val goalSummary = goals.joinToString { goal ->
+            val count = leisure.perGoalCompleted[goal.id] ?: 0
+            AppLocale.wrap(context).getString(R.string.weekly_leisure_goal_count, goal.title, count)
+        }
         return WeeklyReportFacts(
             totalLabel = formatMinutes(week.totalMinutes),
             averageLabel = formatMinutes(week.averageMinutes),
@@ -355,6 +367,9 @@ class ScreenTimeViewModel(
             peakTimeLabel = triggers.peakTimeOfDay?.let { timeOfDayLabel(context, it) },
             screenTimeAvailable = screenAvailable,
             trendDeltaPercent = week.deltaPercent,
+            leisurePlanned = leisure.planned,
+            leisureCompleted = leisure.completed,
+            leisureGoalSummary = goalSummary,
         )
     }
 
@@ -367,6 +382,8 @@ class ScreenTimeViewModel(
         patternWithTrigger = AppLocale.wrap(context).getString(R.string.weekly_fallback_pattern_trigger),
         patternWithoutTrigger = AppLocale.wrap(context).getString(R.string.weekly_fallback_pattern_no_trigger),
         focus = AppLocale.wrap(context).getString(R.string.weekly_fallback_focus),
+        leisure = AppLocale.wrap(context).getString(R.string.weekly_fallback_leisure),
+        leisureNone = AppLocale.wrap(context).getString(R.string.weekly_fallback_leisure_none),
         noneLabel = AppLocale.wrap(context).getString(R.string.ai_none),
     )
 

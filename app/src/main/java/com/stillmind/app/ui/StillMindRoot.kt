@@ -2,6 +2,7 @@ package com.stillmind.app.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
@@ -31,6 +32,8 @@ import com.stillmind.app.ui.challenge.ChallengeViewModel
 import com.stillmind.app.ui.notifications.NotificationsScreen
 import com.stillmind.app.ui.notifications.NotificationsViewModel
 import com.stillmind.app.ui.pause.MindfulnessPauseViewModel
+import com.stillmind.app.ui.plan.PlanScreen
+import com.stillmind.app.ui.plan.PlanViewModel
 import com.stillmind.app.ui.screen.ScreenTimeScreen
 import com.stillmind.app.ui.screen.ScreenTimeViewModel
 import com.stillmind.app.ui.settings.SettingsScreen
@@ -46,6 +49,7 @@ private data class Dest(
 fun StillMindRoot(
     container: AppContainer,
     openNotificationsTick: Int = 0,
+    openPlanTick: Int = 0,
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -54,6 +58,7 @@ fun StillMindRoot(
     }
     val destinations = listOf(
         Dest("challenge", R.string.nav_challenge, Icons.Outlined.DateRange),
+        Dest("plan", R.string.nav_plan, Icons.AutoMirrored.Filled.List),
         Dest("notifications", R.string.nav_notifications, Icons.Outlined.Notifications),
         Dest("screen", R.string.nav_screen, Icons.Outlined.Star),
         Dest("settings", R.string.nav_settings, Icons.Outlined.Settings),
@@ -64,6 +69,15 @@ fun StillMindRoot(
     LaunchedEffect(openNotificationsTick) {
         if (openNotificationsTick > 0) {
             navController.navigate("notifications") {
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
+    LaunchedEffect(openPlanTick) {
+        if (openPlanTick > 0) {
+            navController.navigate("plan") {
                 launchSingleTop = true
                 restoreState = true
             }
@@ -98,6 +112,10 @@ fun StillMindRoot(
             composable("challenge") {
                 val vm: ChallengeViewModel = viewModel(factory = factory)
                 ChallengeScreen(vm)
+            }
+            composable("plan") {
+                val vm: PlanViewModel = viewModel(factory = factory)
+                PlanScreen(vm)
             }
             composable("notifications") {
                 val vm: NotificationsViewModel = viewModel(factory = factory)

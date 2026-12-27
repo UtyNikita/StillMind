@@ -60,6 +60,7 @@ object StillMindWidgetStateBuilder {
         now: LocalDateTime,
         alternatives: OfflineAlternativesState,
         alternative: OfflineAlternative? = currentAlternative(alternatives),
+        plannedBlockLabel: String? = null,
     ): StillMindWidgetState {
         val rolled = OfflineAlternativesLogic.rolloverIfNeeded(alternatives, today.toString())
         val resolvedAlternative = alternative?.takeIf { candidate ->
@@ -71,6 +72,7 @@ object StillMindWidgetStateBuilder {
             quietHoursUntil = quietHoursUntil(quietHours, now),
             alternative = resolvedAlternative,
             todayOfflineSwitches = rolled.todayCompleted.coerceAtLeast(0),
+            plannedBlockLabel = plannedBlockLabel?.takeIf { it.isNotBlank() },
         )
     }
 }
