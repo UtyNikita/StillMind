@@ -10,6 +10,7 @@ import com.stillmind.app.data.prefs.SecureApiKeyStore
 import com.stillmind.app.data.remote.AiCallResult
 import com.stillmind.app.domain.ApiKeyMasker
 import com.stillmind.app.domain.AppLanguage
+import com.stillmind.app.domain.CoachCheckInSettings
 import com.stillmind.app.domain.ReminderSettings
 import com.stillmind.app.domain.UpdateCheckResult
 import com.stillmind.app.util.AppLocale
@@ -41,6 +42,7 @@ data class SettingsUiState(
     val updateReleasePageUrl: String? = null,
     val updateNotes: String? = null,
     val language: AppLanguage = AppLanguage.SYSTEM,
+    val coachCheckIn: CoachCheckInSettings = CoachCheckInSettings(),
 )
 
 class SettingsViewModel(
@@ -57,10 +59,12 @@ class SettingsViewModel(
 
     val uiState: StateFlow<SettingsUiState> = combine(
         container.settingsStore.reminderSettings,
+        container.settingsStore.coachCheckInSettings,
         extra,
-    ) { reminders, local ->
+    ) { reminders, coachCheckIn, local ->
         local.copy(
             reminders = reminders,
+            coachCheckIn = coachCheckIn,
             hasApiKey = container.apiKeyStore.hasApiKey(),
             apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
             listenerGranted = PermissionStatus.hasNotificationListener(context),
@@ -106,6 +110,13 @@ class SettingsViewModel(
                 is AiCallResult.Failure -> localizedString(R.string.settings_api_fail)
             }
             extra.value = extra.value.copy(checkingKey = false, message = message)
+        }
+    }
+
+    fun setCoachCheckInEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.settingsStore.setCoachCheckInEnabled(enabled)
+            container.coachCheckInScheduler.reschedule()
         }
     }
 

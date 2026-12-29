@@ -1,6 +1,5 @@
 package com.stillmind.app.data.remote
 
-import com.stillmind.app.data.prefs.SecureApiKeyStore
 import com.stillmind.app.domain.OpenAiResponseParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,39 +19,46 @@ sealed class AiCallResult {
 }
 
 class OpenAiClient(
-    private val apiKeyStore: SecureApiKeyStore,
+    private val endpointProvider: AiEndpointProvider,
     private val httpClient: OkHttpClient = defaultClient(),
-) {
+) : ChatCompletionsClient {
     private val json = Json { ignoreUnknownKeys = true }
 
-    suspend fun complete(systemPrompt: String, userPrompt: String): AiCallResult = withContext(Dispatchers.IO) {
-        val apiKey = apiKeyStore.getApiKey()
-        if (apiKey.isBlank()) return@withContext AiCallResult.MissingKey
+    override suspend fun complete(systemPrompt: String, userPrompt: String): AiCallResult {
+        return completeChat(
+            messages = listOf(
+                ChatTurn(role = "system", content = systemPrompt),
+                ChatTurn(role = "user", content = userPrompt),
+            ),
+        )
+    }
+
+    override suspend fun completeChat(
+        messages: List<ChatTurn>,
+        temperature: Double,
+    ): AiCallResult = withContext(Dispatchers.IO) {
+        if (!endpointProvider.hasCredentials()) return@withContext AiCallResult.MissingKey
         val payload = json.encodeToString(
             ChatCompletionRequest(
-                model = SecureApiKeyStore.DEFAULT_MODEL,
-                temperature = 0.4,
-                messages = listOf(
-                    ChatCompletionMessage(role = "system", content = systemPrompt),
-                    ChatCompletionMessage(role = "user", content = userPrompt),
-                ),
+                model = endpointProvider.model(),
+                temperature = temperature,
+                messages = messages.map { ChatCompletionMessage(role = it.role, content = it.content) },
             ),
         )
         val request = Request.Builder()
-            .url(CHAT_URL)
-            .addHeader("Authorization", "Bearer $apiKey")
+            .url(endpointProvider.chatCompletionsUrl())
+            .addHeader("Authorization", "Bearer ${endpointProvider.apiKey()}")
             .addHeader("Content-Type", "application/json")
             .post(payload.toRequestBody(JSON))
             .build()
         executeForContent(request)
     }
 
-    suspend fun validateKey(): AiCallResult = withContext(Dispatchers.IO) {
-        val apiKey = apiKeyStore.getApiKey()
-        if (apiKey.isBlank()) return@withContext AiCallResult.MissingKey
+    override suspend fun validateKey(): AiCallResult = withContext(Dispatchers.IO) {
+        if (!endpointProvider.hasCredentials()) return@withContext AiCallResult.MissingKey
         val request = Request.Builder()
-            .url(MODELS_URL)
-            .addHeader("Authorization", "Bearer $apiKey")
+            .url(endpointProvider.modelsUrl())
+            .addHeader("Authorization", "Bearer ${endpointProvider.apiKey()}")
             .get()
             .build()
         runCatching {
@@ -85,8 +91,6 @@ class OpenAiClient(
     }
 
     companion object {
-        private const val CHAT_URL = "https://api.openai.com/v1/chat/completions"
-        private const val MODELS_URL = "https://api.openai.com/v1/models"
         private val JSON = "application/json; charset=utf-8".toMediaType()
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()

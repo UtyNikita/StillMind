@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.stillmind.app.AppContainer
 import com.stillmind.app.ui.challenge.ChallengeViewModel
+import com.stillmind.app.ui.coach.CoachViewModel
 import com.stillmind.app.ui.notifications.NotificationsViewModel
+import com.stillmind.app.ui.onboarding.OnboardingViewModel
 import com.stillmind.app.ui.pause.MindfulnessPauseViewModel
 import com.stillmind.app.ui.plan.PlanViewModel
 import com.stillmind.app.ui.screen.ScreenTimeViewModel
@@ -33,6 +35,10 @@ class StillMindViewModelFactory(
                 PlanViewModel(container, localizedContext)
             modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
                 SettingsViewModel(container, localizedContext)
+            modelClass.isAssignableFrom(CoachViewModel::class.java) ->
+                CoachViewModel(container, localizedContext)
+            modelClass.isAssignableFrom(OnboardingViewModel::class.java) ->
+                OnboardingViewModel(container, localizedContext)
             else -> error("Unknown ViewModel ${modelClass.name}")
         }
         return viewModel as T

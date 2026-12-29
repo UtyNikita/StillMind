@@ -1,12 +1,16 @@
 package com.stillmind.app.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -20,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,10 +32,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.stillmind.app.AppContainer
 import com.stillmind.app.R
+import com.stillmind.app.domain.CoachMode
+import com.stillmind.app.domain.LaunchGate
 import com.stillmind.app.ui.challenge.ChallengeScreen
 import com.stillmind.app.ui.challenge.ChallengeViewModel
+import com.stillmind.app.ui.coach.CoachScreen
+import com.stillmind.app.ui.coach.CoachViewModel
 import com.stillmind.app.ui.notifications.NotificationsScreen
 import com.stillmind.app.ui.notifications.NotificationsViewModel
+import com.stillmind.app.ui.onboarding.OnboardingScreen
+import com.stillmind.app.ui.onboarding.OnboardingViewModel
+import com.stillmind.app.ui.onboarding.WhatsNewScreen
 import com.stillmind.app.ui.pause.MindfulnessPauseViewModel
 import com.stillmind.app.ui.plan.PlanScreen
 import com.stillmind.app.ui.plan.PlanViewModel
@@ -50,12 +62,18 @@ fun StillMindRoot(
     container: AppContainer,
     openNotificationsTick: Int = 0,
     openPlanTick: Int = 0,
+    openCoachTick: Int = 0,
+    coachLaunchMode: CoachMode = CoachMode.NORMAL,
+    onLanguageChanged: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val factory = remember(container) {
         StillMindViewModelFactory(container, context.applicationContext)
     }
+    val onboardingVm: OnboardingViewModel = viewModel(factory = factory)
+    val coachVm: CoachViewModel = viewModel(factory = factory)
+    val onboardingState by onboardingVm.uiState.collectAsStateWithLifecycle()
     val destinations = listOf(
         Dest("challenge", R.string.nav_challenge, Icons.Outlined.DateRange),
         Dest("plan", R.string.nav_plan, Icons.AutoMirrored.Filled.List),
@@ -65,6 +83,7 @@ fun StillMindRoot(
     )
     val backStack by navController.currentBackStackEntryAsState()
     val current = backStack?.destination?.route ?: "challenge"
+    val onCoach = current == "coach"
 
     LaunchedEffect(openNotificationsTick) {
         if (openNotificationsTick > 0) {
@@ -84,22 +103,85 @@ fun StillMindRoot(
         }
     }
 
+    LaunchedEffect(openCoachTick, onboardingState.ready, onboardingState.gate) {
+        if (openCoachTick > 0 && onboardingState.ready && onboardingState.gate == LaunchGate.NONE) {
+            coachVm.setMode(coachLaunchMode)
+            navController.navigate("coach") {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    if (!onboardingState.ready) {
+        Box(Modifier.fillMaxSize())
+        return
+    }
+
+    when (onboardingState.gate) {
+        LaunchGate.FULL_ONBOARDING -> {
+            if (onboardingState.coachOverlay) {
+                CoachScreen(
+                    viewModel = coachVm,
+                    onBack = onboardingVm::closeCoachOverlay,
+                    onOpenSettings = onboardingVm::closeCoachOverlay,
+                )
+            } else {
+                OnboardingScreen(
+                    viewModel = onboardingVm,
+                    onDiscussPlan = {
+                        coachVm.setMode(CoachMode.PLAN_SETUP)
+                        onboardingVm.openCoachOverlay()
+                    },
+                    onDiscussChallenge = {
+                        coachVm.setMode(CoachMode.CHALLENGE_SETUP)
+                        onboardingVm.openCoachOverlay()
+                    },
+                    onFinished = { coachVm.setMode(CoachMode.NORMAL) },
+                    onLanguageChanged = onLanguageChanged,
+                )
+            }
+            return
+        }
+        LaunchGate.WHATS_NEW -> {
+            WhatsNewScreen(
+                onContinue = onboardingVm::completeWhatsNew,
+                onOpenIntro = onboardingVm::openFullIntroFromWhatsNew,
+            )
+            return
+        }
+        LaunchGate.NONE -> Unit
+    }
+
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                destinations.forEach { dest ->
-                    NavigationBarItem(
-                        selected = current == dest.route,
-                        onClick = {
-                            navController.navigate(dest.route) {
-                                popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(dest.icon, contentDescription = stringResource(dest.labelRes)) },
-                        label = { Text(stringResource(dest.labelRes)) },
-                    )
+            if (!onCoach) {
+                NavigationBar {
+                    destinations.forEach { dest ->
+                        NavigationBarItem(
+                            selected = current == dest.route,
+                            onClick = {
+                                navController.navigate(dest.route) {
+                                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(dest.icon, contentDescription = stringResource(dest.labelRes)) },
+                            label = { Text(stringResource(dest.labelRes)) },
+                        )
+                    }
+                }
+            }
+        },
+        floatingActionButton = {
+            if (!onCoach) {
+                FloatingActionButton(
+                    onClick = {
+                        coachVm.setMode(CoachMode.NORMAL)
+                        navController.navigate("coach") { launchSingleTop = true }
+                    },
+                ) {
+                    Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.coach_open))
                 }
             }
         },
@@ -128,7 +210,21 @@ fun StillMindRoot(
             }
             composable("settings") {
                 val vm: SettingsViewModel = viewModel(factory = factory)
-                SettingsScreen(vm)
+                SettingsScreen(
+                    viewModel = vm,
+                    onShowIntroduction = onboardingVm::replayFromSettings,
+                )
+            }
+            composable("coach") {
+                CoachScreen(
+                    viewModel = coachVm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = {
+                        navController.navigate("settings") {
+                            launchSingleTop = true
+                        }
+                    },
+                )
             }
         }
     }
