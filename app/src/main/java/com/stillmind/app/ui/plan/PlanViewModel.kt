@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.stillmind.app.AppContainer
 import com.stillmind.app.R
 import com.stillmind.app.data.remote.AiCallResult
-import com.stillmind.app.domain.AiFallback
 import com.stillmind.app.domain.DraftLeisureBlock
 import com.stillmind.app.domain.GoalProgress
 import com.stillmind.app.domain.GoalProgressMode
@@ -285,7 +284,7 @@ class PlanViewModel(
                 season = season,
                 templates = reviewTemplates(),
             )
-            if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
+            if (container.shouldUseAiFallback()) {
                 container.leisurePlanRepository.saveReview(season.id, fallback, fromAi = false)
                 extra.value = extra.value.copy(reviewLoading = false)
                 return@launch
@@ -293,6 +292,7 @@ class PlanViewModel(
             val none = localized(R.string.ai_none)
             val result = container.openAiClient.complete(
                 systemPrompt = localized(R.string.ai_system_season_review),
+                feature = "season",
                 userPrompt = LeisureSeasonReviewCopy.userPrompt(
                     template = localized(R.string.ai_user_season_review),
                     seasonLabel = seasonTitle(season.id),
@@ -333,7 +333,7 @@ class PlanViewModel(
                     weekendFallbackActivity = localized(R.string.plan_draft_fallback_weekend),
                 ),
             )
-            if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
+            if (container.shouldUseAiFallback()) {
                 extra.value = extra.value.copy(
                     draftLoading = false,
                     draftPreview = fallback,
@@ -344,6 +344,7 @@ class PlanViewModel(
             val none = localized(R.string.ai_none)
             val result = container.openAiClient.complete(
                 systemPrompt = localized(R.string.ai_system_week_draft),
+                feature = "week_draft",
                 userPrompt = LeisureWeekDraft.userPrompt(
                     template = localized(R.string.ai_user_week_draft),
                     weekStart = weekStart,

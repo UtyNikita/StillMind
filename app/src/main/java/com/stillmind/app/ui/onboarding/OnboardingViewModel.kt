@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stillmind.app.AppContainer
 import com.stillmind.app.R
+import com.stillmind.app.domain.AiSource
 import com.stillmind.app.domain.AppLanguage
 import com.stillmind.app.domain.ChallengeConfig
 import com.stillmind.app.domain.GoalProgressMode
@@ -60,6 +61,7 @@ data class OnboardingUiState(
     val digestEnabled: Boolean = false,
     val apiKeyDraft: String = "",
     val hasApiKey: Boolean = false,
+    val aiSource: AiSource = AiSource.OFFLINE,
     val goalTitle: String = "",
     val goalStrategy: String = "",
     val secondGoalTitle: String = "",
@@ -85,6 +87,7 @@ class OnboardingViewModel(
         OnboardingUiState(
             language = AppLocale.current(context),
             hasApiKey = container.apiKeyStore.hasApiKey(),
+            aiSource = container.aiSource(),
             rulesText = defaultRules().joinToString("\n"),
             activitiesText = defaultActivities().joinToString("\n"),
         ),
@@ -106,6 +109,7 @@ class OnboardingViewModel(
             quietHoursEnabled = quiet.enabled,
             digestEnabled = digest.enabled,
             hasApiKey = container.apiKeyStore.hasApiKey(),
+            aiSource = container.aiSource(),
             listenerGranted = PermissionStatus.hasNotificationListener(context),
             usageGranted = PermissionStatus.hasUsageAccess(context),
             accessibilityGranted = PermissionStatus.hasMindfulnessAccessibility(context),
@@ -196,7 +200,7 @@ class OnboardingViewModel(
         val draft = extra.value.apiKeyDraft.trim()
         if (draft.isBlank()) return
         container.apiKeyStore.setApiKey(draft)
-        extra.value = extra.value.copy(apiKeyDraft = "", hasApiKey = true)
+        extra.value = extra.value.copy(apiKeyDraft = "", hasApiKey = true, aiSource = container.aiSource())
     }
 
     fun onGoalTitle(value: String) {

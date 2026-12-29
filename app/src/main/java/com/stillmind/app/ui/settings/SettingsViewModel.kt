@@ -8,6 +8,8 @@ import com.stillmind.app.BuildConfig
 import com.stillmind.app.R
 import com.stillmind.app.data.prefs.SecureApiKeyStore
 import com.stillmind.app.data.remote.AiCallResult
+import com.stillmind.app.domain.AiErrorCodes
+import com.stillmind.app.domain.AiSource
 import com.stillmind.app.domain.ApiKeyMasker
 import com.stillmind.app.domain.AppLanguage
 import com.stillmind.app.domain.CoachCheckInSettings
@@ -26,6 +28,7 @@ import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val hasApiKey: Boolean = false,
+    val aiSource: AiSource = AiSource.OFFLINE,
     val apiKeyMask: String? = null,
     val apiKeyDraft: String = "",
     val model: String = SecureApiKeyStore.DEFAULT_MODEL,
@@ -52,6 +55,7 @@ class SettingsViewModel(
     private val extra = MutableStateFlow(
         SettingsUiState(
             hasApiKey = container.apiKeyStore.hasApiKey(),
+            aiSource = container.aiSource(),
             apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
             language = AppLocale.current(context),
         ),
@@ -66,6 +70,7 @@ class SettingsViewModel(
             reminders = reminders,
             coachCheckIn = coachCheckIn,
             hasApiKey = container.apiKeyStore.hasApiKey(),
+            aiSource = container.aiSource(),
             apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
             listenerGranted = PermissionStatus.hasNotificationListener(context),
             usageGranted = PermissionStatus.hasUsageAccess(context),
@@ -85,6 +90,7 @@ class SettingsViewModel(
         extra.value = extra.value.copy(
             apiKeyDraft = "",
             hasApiKey = container.apiKeyStore.hasApiKey(),
+            aiSource = container.aiSource(),
             apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
             message = localizedString(R.string.settings_api_saved),
         )
@@ -95,6 +101,7 @@ class SettingsViewModel(
         extra.value = extra.value.copy(
             apiKeyDraft = "",
             hasApiKey = false,
+            aiSource = container.aiSource(),
             apiKeyMask = null,
             message = localizedString(R.string.settings_api_cleared),
         )
@@ -104,10 +111,31 @@ class SettingsViewModel(
         extra.value = extra.value.copy(checkingKey = true)
         viewModelScope.launch {
             val result = container.openAiClient.validateKey()
+            val source = container.aiSource()
             val message = when (result) {
-                is AiCallResult.Success -> localizedString(R.string.settings_api_ok)
-                AiCallResult.MissingKey -> localizedString(R.string.settings_api_missing)
-                is AiCallResult.Failure -> localizedString(R.string.settings_api_fail)
+                is AiCallResult.Success -> localizedString(
+                    if (source == AiSource.STILLMIND_SERVER) {
+                        R.string.settings_ai_server_ok
+                    } else {
+                        R.string.settings_api_ok
+                    },
+                )
+                AiCallResult.MissingKey -> localizedString(
+                    if (source == AiSource.OFFLINE && container.proxyUrl.isBlank()) {
+                        R.string.settings_api_missing
+                    } else {
+                        R.string.settings_ai_offline
+                    },
+                )
+                is AiCallResult.Failure -> localizedString(
+                    when {
+                        AiErrorCodes.isDailyLimit(result.code) -> R.string.ai_daily_limit_reached
+                        source == AiSource.STILLMIND_SERVER ||
+                            AiErrorCodes.isUnreachable(result.code, result.reason) ->
+                            R.string.ai_server_unreachable
+                        else -> R.string.settings_api_fail
+                    },
+                )
             }
             extra.value = extra.value.copy(checkingKey = false, message = message)
         }

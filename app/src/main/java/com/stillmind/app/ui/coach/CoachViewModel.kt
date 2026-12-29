@@ -7,7 +7,8 @@ import com.stillmind.app.AppContainer
 import com.stillmind.app.R
 import com.stillmind.app.data.remote.AiCallResult
 import com.stillmind.app.data.remote.ChatTurn
-import com.stillmind.app.domain.AiFallback
+import com.stillmind.app.domain.AiErrorCodes
+import com.stillmind.app.domain.AiSource
 import com.stillmind.app.domain.CoachChallengeSetup
 import com.stillmind.app.domain.CoachContextCollector
 import com.stillmind.app.domain.CoachContextSummary
@@ -42,6 +43,7 @@ data class CoachUiState(
     val draft: String = "",
     val sending: Boolean = false,
     val hasApiKey: Boolean = false,
+    val aiSource: AiSource = AiSource.OFFLINE,
     val mode: CoachMode = CoachMode.NORMAL,
     val error: String? = null,
     val lastFailedText: String? = null,
@@ -53,7 +55,12 @@ class CoachViewModel(
     private val container: AppContainer,
     private val context: Context,
 ) : ViewModel() {
-    private val extra = MutableStateFlow(CoachUiState(hasApiKey = container.apiKeyStore.hasApiKey()))
+    private val extra = MutableStateFlow(
+        CoachUiState(
+            hasApiKey = container.apiKeyStore.hasApiKey(),
+            aiSource = container.aiSource(),
+        ),
+    )
 
     val uiState: StateFlow<CoachUiState> = combine(
         container.coachChatRepository.state,
@@ -63,6 +70,7 @@ class CoachViewModel(
             messages = chat.messages,
             mode = chat.mode,
             hasApiKey = container.apiKeyStore.hasApiKey(),
+            aiSource = container.aiSource(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), extra.value)
 
@@ -137,7 +145,7 @@ class CoachViewModel(
                 triggerLabel = { trigger -> triggerLabel(context, trigger) },
             ),
         )
-        if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
+        if (container.shouldUseAiFallback()) {
             val fallback = CoachFallback.reply(
                 userText = text,
                 turnIndex = chat.messages.count { it.role == CoachRole.USER },
@@ -179,7 +187,7 @@ class CoachViewModel(
                 add(ChatTurn(role, message.text))
             }
         }
-        when (val result = container.openAiClient.completeChat(turns, temperature = 0.5)) {
+        when (val result = container.openAiClient.completeChat(turns, temperature = 0.5, feature = "coach")) {
             is AiCallResult.Success -> {
                 val parsed = CoachSuggestionParser.parse(result.text, container.coachChatRepository::newId)
                 container.coachChatRepository.addAssistantMessage(
@@ -191,33 +199,55 @@ class CoachViewModel(
                 extra.value = extra.value.copy(sending = false, lastFailedText = null)
             }
             AiCallResult.MissingKey -> {
-                val fallback = CoachFallback.reply(
-                    userText = text,
-                    turnIndex = chat.messages.count { it.role == CoachRole.USER },
-                    mode = chat.mode,
-                    copy = copy,
-                    crisis = crisis,
-                    alternativeTitles = alternativeTitles(),
-                    today = LocalDate.now(),
-                    existingGoalCount = 0,
-                    idFactory = container.coachChatRepository::newId,
-                )
-                container.coachChatRepository.addAssistantMessage(
-                    text = fallback.visibleText,
-                    fromAi = false,
-                    suggestions = fallback.suggestions,
-                    crisis = crisis,
-                )
+                addLocalFallback(text, chat, copy, crisis)
                 extra.value = extra.value.copy(sending = false, lastFailedText = null)
             }
             is AiCallResult.Failure -> {
-                extra.value = extra.value.copy(
-                    sending = false,
-                    error = localized(R.string.coach_error_network),
-                    lastFailedText = text,
-                )
+                val limit = AiErrorCodes.isDailyLimit(result.code)
+                val unreachable = AiErrorCodes.isUnreachable(result.code, result.reason)
+                if (limit || unreachable) {
+                    addLocalFallback(text, chat, copy, crisis)
+                    extra.value = extra.value.copy(
+                        sending = false,
+                        lastFailedText = null,
+                        error = localized(
+                            if (limit) R.string.ai_daily_limit_reached else R.string.ai_server_unreachable,
+                        ),
+                    )
+                } else {
+                    extra.value = extra.value.copy(
+                        sending = false,
+                        error = localized(R.string.coach_error_network),
+                        lastFailedText = text,
+                    )
+                }
             }
         }
+    }
+
+    private fun addLocalFallback(
+        text: String,
+        chat: com.stillmind.app.domain.CoachChatState,
+        copy: com.stillmind.app.domain.CoachFallbackCopy,
+        crisis: Boolean,
+    ) {
+        val fallback = CoachFallback.reply(
+            userText = text,
+            turnIndex = chat.messages.count { it.role == CoachRole.USER },
+            mode = chat.mode,
+            copy = copy,
+            crisis = crisis,
+            alternativeTitles = alternativeTitles(),
+            today = LocalDate.now(),
+            existingGoalCount = 0,
+            idFactory = container.coachChatRepository::newId,
+        )
+        container.coachChatRepository.addAssistantMessage(
+            text = fallback.visibleText,
+            fromAi = false,
+            suggestions = fallback.suggestions,
+            crisis = crisis,
+        )
     }
 
     private suspend fun apply(suggestion: CoachSuggestion): Boolean {

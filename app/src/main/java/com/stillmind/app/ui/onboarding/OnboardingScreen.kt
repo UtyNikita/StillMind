@@ -154,6 +154,7 @@ fun OnboardingScreen(
                 OnboardingPage.API_KEY -> ApiKeyPage(
                     draft = state.apiKeyDraft,
                     hasKey = state.hasApiKey,
+                    aiSource = state.aiSource,
                     onDraft = viewModel::onApiKeyDraft,
                     onSave = viewModel::saveApiKey,
                 )
@@ -381,6 +382,7 @@ private fun TogglesPage(
 private fun ApiKeyPage(
     draft: String,
     hasKey: Boolean,
+    aiSource: com.stillmind.app.domain.AiSource,
     onDraft: (String) -> Unit,
     onSave: () -> Unit,
 ) {
@@ -388,6 +390,8 @@ private fun ApiKeyPage(
     Text(stringResource(R.string.onboarding_key_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (hasKey) {
         Text(stringResource(R.string.settings_api_status_saved), color = MaterialTheme.colorScheme.primary)
+    } else if (aiSource == com.stillmind.app.domain.AiSource.STILLMIND_SERVER) {
+        Text(stringResource(R.string.onboarding_key_server), color = MaterialTheme.colorScheme.primary)
     }
     OutlinedTextField(
         value = draft,

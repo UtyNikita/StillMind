@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stillmind.app.R
+import com.stillmind.app.domain.AiSource
 import com.stillmind.app.domain.CoachMessage
 import com.stillmind.app.domain.CoachMode
 import com.stillmind.app.domain.CoachRole
@@ -95,7 +96,7 @@ fun CoachScreen(
                 Text(stringResource(R.string.coach_info_body))
             }
         }
-        if (!state.hasApiKey) {
+        if (state.aiSource == AiSource.OFFLINE) {
             Spacer(Modifier.height(8.dp))
             QuietCard {
                 Text(stringResource(R.string.coach_missing_key_title), style = MaterialTheme.typography.titleMedium)

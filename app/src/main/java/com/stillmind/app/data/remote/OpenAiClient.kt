@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 
 sealed class AiCallResult {
     data class Success(val text: String) : AiCallResult()
-    data class Failure(val reason: String) : AiCallResult()
+    data class Failure(val reason: String, val code: String? = null) : AiCallResult()
     data object MissingKey : AiCallResult()
 }
 
@@ -24,18 +24,24 @@ class OpenAiClient(
 ) : ChatCompletionsClient {
     private val json = Json { ignoreUnknownKeys = true }
 
-    override suspend fun complete(systemPrompt: String, userPrompt: String): AiCallResult {
+    override suspend fun complete(
+        systemPrompt: String,
+        userPrompt: String,
+        feature: String,
+    ): AiCallResult {
         return completeChat(
             messages = listOf(
                 ChatTurn(role = "system", content = systemPrompt),
                 ChatTurn(role = "user", content = userPrompt),
             ),
+            feature = feature,
         )
     }
 
     override suspend fun completeChat(
         messages: List<ChatTurn>,
         temperature: Double,
+        feature: String,
     ): AiCallResult = withContext(Dispatchers.IO) {
         if (!endpointProvider.hasCredentials()) return@withContext AiCallResult.MissingKey
         val payload = json.encodeToString(

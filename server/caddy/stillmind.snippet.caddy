@@ -1,0 +1,26 @@
+# Add this block to the existing Caddyfile that already serves other sites
+# (for example the deutsch-caddy container in /opt/deutsch). Do not replace
+# that Caddyfile. Replace stillmind.example.com with your real hostname.
+#
+# Preferred: attach the existing Caddy container to the stillmind-internal
+# Docker network, then proxy by container name:
+#
+#   docker network connect stillmind-internal deutsch-caddy
+#
+# If the Caddy container name is different, use that name instead of
+# deutsch-caddy.
+
+stillmind.example.com {
+	encode gzip
+	reverse_proxy stillmind-proxy:8787
+}
+
+# Alternative if Caddy cannot join the stillmind-internal network:
+# the proxy is published only on the host loopback at 127.0.0.1:8787.
+# From a Caddy container this usually needs host.docker.internal or the
+# Docker bridge gateway (often 172.17.0.1):
+#
+# stillmind.example.com {
+# 	encode gzip
+# 	reverse_proxy host.docker.internal:8787
+# }
