@@ -77,6 +77,18 @@ class StringResourcesParityTest {
         assertTrue(loadStrings("values").getValue("ai_user_weekly").contains("%12\$s"))
         assertTrue(loadStrings("values-ru").getValue("ai_user_weekly").contains("%12\$s"))
         assertTrue(loadStrings("values-de").getValue("ai_user_weekly").contains("%12\$s"))
+        assertEquals("Advanced", loadStrings("values").getValue("settings_advanced"))
+        assertEquals("Дополнительно", loadStrings("values-ru").getValue("settings_advanced"))
+        assertEquals("Erweitert", loadStrings("values-de").getValue("settings_advanced"))
+        assertTrue(loadStrings("values").getValue("ai_daily_limit_reached").contains("Advanced"))
+        assertTrue(loadStrings("values-ru").getValue("ai_daily_limit_reached").contains("Дополнительно"))
+        assertTrue(loadStrings("values-de").getValue("ai_daily_limit_reached").contains("Erweitert"))
+        assertTrue(loadStrings("values").getValue("settings_ai_quota_remaining").contains("%1\$d"))
+        assertTrue(loadStrings("values-ru").getValue("settings_ai_quota_remaining").contains("%2\$d"))
+        assertTrue(loadStrings("values-de").getValue("settings_ai_quota_remaining").contains("%2\$d"))
+        assertTrue(loadStrings("values").getValue("onboarding_ai_body").contains("out of the box"))
+        assertTrue(loadStrings("values-ru").getValue("onboarding_ai_body").contains("сразу"))
+        assertTrue(loadStrings("values-de").getValue("onboarding_ai_body").contains("sofort"))
     }
 
     private fun loadStrings(folder: String): Map<String, String> {

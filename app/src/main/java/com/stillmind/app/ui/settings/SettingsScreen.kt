@@ -24,8 +24,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +48,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -67,13 +74,16 @@ fun SettingsScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var editing by remember { mutableStateOf<String?>(null) }
+    var advancedExpanded by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.refreshPermissions() }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshPermissions()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshPermissions()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -108,22 +118,19 @@ fun SettingsScreen(
         }
 
         QuietCard {
-            Text(stringResource(R.string.settings_api_section), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_ai_section), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.settings_model, state.model),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.settings_ai_source, aiSourceLabel(state.aiSource)),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            ApiKeyStatus(
-                hasApiKey = state.hasApiKey,
-                mask = state.apiKeyMask,
-                aiSource = state.aiSource,
+            AiStatusCard(
+                source = state.aiSource,
+                remaining = state.aiCard.remaining,
+                limit = state.aiCard.limit,
+                resetAtEpochMillis = state.aiCard.resetAtEpochMillis,
+                showQuota = state.aiCard.showQuota,
             )
             if (state.aiSource == AiSource.OFFLINE) {
                 Spacer(Modifier.height(8.dp))
@@ -138,63 +145,112 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = state.apiKeyDraft,
-                onValueChange = viewModel::onApiKeyDraftChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.settings_api_key)) },
-                placeholder = {
+            if (state.aiCard.showServerCheck || state.aiSource == AiSource.OFFLINE) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = viewModel::checkApiKey,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.checkingKey,
+                ) {
                     Text(
                         stringResource(
-                            if (state.hasApiKey) {
-                                R.string.settings_api_replace_hint
+                            if (state.aiSource == AiSource.STILLMIND_SERVER) {
+                                R.string.settings_ai_check_server
                             } else {
-                                R.string.settings_api_key_hint
+                                R.string.settings_api_check
                             },
                         ),
                     )
-                },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-            )
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = viewModel::saveApiKey,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = state.apiKeyDraft.isNotBlank(),
-            ) {
-                Text(
-                    stringResource(
-                        if (state.hasApiKey) R.string.settings_api_replace else R.string.settings_api_save,
-                    ),
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = viewModel::checkApiKey,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.checkingKey,
-            ) {
-                Text(
-                    stringResource(
-                        if (state.aiSource == AiSource.STILLMIND_SERVER) {
-                            R.string.settings_ai_check_server
-                        } else {
-                            R.string.settings_api_check
-                        },
-                    ),
-                )
-            }
-            if (state.hasApiKey) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = viewModel::clearApiKey, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.settings_api_clear))
                 }
             }
-            state.message?.let {
+            if (state.aiSource != AiSource.USER_KEY) {
+                state.message?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+
+        QuietCard {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { advancedExpanded = !advancedExpanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.settings_advanced), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(
+                        if (advancedExpanded) R.string.settings_advanced_hide else R.string.settings_advanced_show,
+                    ),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (advancedExpanded) {
                 Spacer(Modifier.height(8.dp))
-                Text(it, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(R.string.settings_advanced_key_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                ApiKeyStatus(
+                    hasApiKey = state.hasApiKey,
+                    mask = state.apiKeyMask,
+                    aiSource = state.aiSource,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = state.apiKeyDraft,
+                    onValueChange = viewModel::onApiKeyDraftChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.settings_api_key)) },
+                    placeholder = {
+                        Text(
+                            stringResource(
+                                if (state.hasApiKey) {
+                                    R.string.settings_api_replace_hint
+                                } else {
+                                    R.string.settings_api_key_hint
+                                },
+                            ),
+                        )
+                    },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = viewModel::saveApiKey,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = state.apiKeyDraft.isNotBlank(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (state.hasApiKey) R.string.settings_api_replace else R.string.settings_api_save,
+                        ),
+                    )
+                }
+                if (state.hasApiKey) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = viewModel::checkApiKey,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.checkingKey,
+                    ) {
+                        Text(stringResource(R.string.settings_api_check))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = viewModel::clearApiKey, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.settings_api_clear))
+                    }
+                }
+                if (state.aiSource == AiSource.USER_KEY) {
+                    state.message?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
         }
 
@@ -375,13 +431,73 @@ private fun aiSourceLabel(source: AiSource): String = stringResource(
 )
 
 @Composable
-private fun ApiKeyStatus(hasApiKey: Boolean, mask: String?, aiSource: AiSource) {
-    val background = if (hasApiKey || aiSource == AiSource.STILLMIND_SERVER) {
+private fun AiStatusCard(
+    source: AiSource,
+    remaining: Int?,
+    limit: Int?,
+    resetAtEpochMillis: Long?,
+    showQuota: Boolean,
+) {
+    val active = source != AiSource.OFFLINE
+    val background = if (active) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
         MaterialTheme.colorScheme.surfaceVariant
     }
-    val titleColor = if (hasApiKey || aiSource == AiSource.STILLMIND_SERVER) {
+    val titleColor = if (active) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(background, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (source == AiSource.STILLMIND_SERVER) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = titleColor,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = aiSourceLabel(source),
+                style = MaterialTheme.typography.titleSmall,
+                color = titleColor,
+            )
+        }
+        if (showQuota && remaining != null && limit != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.settings_ai_quota_remaining, remaining, limit),
+                style = MaterialTheme.typography.bodySmall,
+                color = titleColor,
+            )
+        }
+        if (showQuota && resetAtEpochMillis != null) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.settings_ai_quota_reset, formatResetTime(resetAtEpochMillis)),
+                style = MaterialTheme.typography.bodySmall,
+                color = titleColor,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ApiKeyStatus(hasApiKey: Boolean, mask: String?, aiSource: AiSource) {
+    val background = if (hasApiKey) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val titleColor = if (hasApiKey) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
@@ -394,11 +510,7 @@ private fun ApiKeyStatus(hasApiKey: Boolean, mask: String?, aiSource: AiSource) 
     ) {
         Text(
             text = stringResource(
-                when {
-                    hasApiKey -> R.string.settings_api_status_saved
-                    aiSource == AiSource.STILLMIND_SERVER -> R.string.settings_api_status_server
-                    else -> R.string.settings_api_status_missing
-                },
+                if (hasApiKey) R.string.settings_api_status_saved else R.string.settings_api_status_missing,
             ),
             style = MaterialTheme.typography.titleSmall,
             color = titleColor,
@@ -411,7 +523,22 @@ private fun ApiKeyStatus(hasApiKey: Boolean, mask: String?, aiSource: AiSource) 
                 color = titleColor,
             )
         }
+        if (!hasApiKey && aiSource == AiSource.STILLMIND_SERVER) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.settings_api_status_server),
+                style = MaterialTheme.typography.bodySmall,
+                color = titleColor,
+            )
+        }
     }
+}
+
+private fun formatResetTime(resetAtEpochMillis: Long): String {
+    val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+    return Instant.ofEpochMilli(resetAtEpochMillis)
+        .atZone(ZoneId.systemDefault())
+        .format(formatter)
 }
 
 @Composable

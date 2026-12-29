@@ -14,6 +14,8 @@ import com.stillmind.app.domain.ApiKeyMasker
 import com.stillmind.app.domain.AppLanguage
 import com.stillmind.app.domain.CoachCheckInSettings
 import com.stillmind.app.domain.ReminderSettings
+import com.stillmind.app.domain.SettingsAiCardState
+import com.stillmind.app.domain.StillMindQuota
 import com.stillmind.app.domain.UpdateCheckResult
 import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.PermissionStatus
@@ -46,6 +48,8 @@ data class SettingsUiState(
     val updateNotes: String? = null,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val coachCheckIn: CoachCheckInSettings = CoachCheckInSettings(),
+    val quota: StillMindQuota? = null,
+    val aiCard: SettingsAiCardState = SettingsAiCardState.from(AiSource.OFFLINE, null),
 )
 
 class SettingsViewModel(
@@ -58,8 +62,14 @@ class SettingsViewModel(
             aiSource = container.aiSource(),
             apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
             language = AppLocale.current(context),
+            quota = container.cachedAiQuota(),
+            aiCard = SettingsAiCardState.from(container.aiSource(), container.cachedAiQuota()),
         ),
     )
+
+    init {
+        refreshAiStatus()
+    }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         container.settingsStore.reminderSettings,
@@ -72,6 +82,11 @@ class SettingsViewModel(
             hasApiKey = container.apiKeyStore.hasApiKey(),
             aiSource = container.aiSource(),
             apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
+            quota = local.quota ?: container.cachedAiQuota(),
+            aiCard = SettingsAiCardState.from(
+                container.aiSource(),
+                local.quota ?: container.cachedAiQuota(),
+            ),
             listenerGranted = PermissionStatus.hasNotificationListener(context),
             usageGranted = PermissionStatus.hasUsageAccess(context),
             accessibilityGranted = PermissionStatus.hasMindfulnessAccessibility(context),
@@ -92,8 +107,10 @@ class SettingsViewModel(
             hasApiKey = container.apiKeyStore.hasApiKey(),
             aiSource = container.aiSource(),
             apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
+            aiCard = SettingsAiCardState.from(container.aiSource(), extra.value.quota),
             message = localizedString(R.string.settings_api_saved),
         )
+        refreshAiStatus()
     }
 
     fun clearApiKey() {
@@ -103,8 +120,10 @@ class SettingsViewModel(
             hasApiKey = false,
             aiSource = container.aiSource(),
             apiKeyMask = null,
+            aiCard = SettingsAiCardState.from(container.aiSource(), extra.value.quota),
             message = localizedString(R.string.settings_api_cleared),
         )
+        refreshAiStatus()
     }
 
     fun checkApiKey() {
@@ -138,6 +157,28 @@ class SettingsViewModel(
                 )
             }
             extra.value = extra.value.copy(checkingKey = false, message = message)
+            refreshAiStatus()
+        }
+    }
+
+    fun refreshAiStatus() {
+        extra.value = extra.value.copy(
+            hasApiKey = container.apiKeyStore.hasApiKey(),
+            aiSource = container.aiSource(),
+            apiKeyMask = ApiKeyMasker.mask(container.apiKeyStore.getApiKey()),
+            quota = extra.value.quota ?: container.cachedAiQuota(),
+            aiCard = SettingsAiCardState.from(
+                container.aiSource(),
+                extra.value.quota ?: container.cachedAiQuota(),
+            ),
+        )
+        if (container.aiSource() != AiSource.STILLMIND_SERVER) return
+        viewModelScope.launch {
+            val quota = container.refreshAiQuota() ?: container.cachedAiQuota()
+            extra.value = extra.value.copy(
+                quota = quota,
+                aiCard = SettingsAiCardState.from(container.aiSource(), quota),
+            )
         }
     }
 
@@ -245,6 +286,7 @@ class SettingsViewModel(
             postGranted = PermissionStatus.hasPostNotifications(context),
             language = AppLocale.current(context),
         )
+        refreshAiStatus()
     }
 
     fun consumeMessage() {

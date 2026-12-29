@@ -14,6 +14,7 @@ import com.stillmind.app.domain.LaunchGate
 import com.stillmind.app.domain.LeisurePlanLogic
 import com.stillmind.app.domain.LeisureSeasonLogic
 import com.stillmind.app.domain.OnboardingLogic
+import com.stillmind.app.domain.OnboardingPages
 import com.stillmind.app.ui.challenge.alternativeTitle
 import com.stillmind.app.util.AppLocale
 import com.stillmind.app.util.InstalledApps
@@ -117,7 +118,9 @@ class OnboardingViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), extra.value)
 
-    val pages: List<OnboardingPage> = OnboardingPage.entries
+    val pages: List<OnboardingPage> = OnboardingPage.entries.filter { page ->
+        page != OnboardingPage.API_KEY || OnboardingPages.includeApiKeyStep(container.proxyUrl)
+    }
 
     init {
         viewModelScope.launch {
