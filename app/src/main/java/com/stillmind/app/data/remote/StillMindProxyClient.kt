@@ -3,6 +3,9 @@ package com.stillmind.app.data.remote
 import com.stillmind.app.data.prefs.SecureDeviceStore
 import com.stillmind.app.domain.AiErrorCodes
 import com.stillmind.app.domain.OpenAiResponseParser
+import com.stillmind.app.domain.StillMindQuota
+import com.stillmind.app.domain.StillMindQuotaParser
+import okhttp3.Headers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,6 +23,7 @@ class StillMindProxyClient(
     private val deviceStore: SecureDeviceStore,
     private val appClientId: String = "",
     private val httpClient: OkHttpClient = OpenAiClient.defaultClient(),
+    private val onQuota: (StillMindQuota) -> Unit = {},
 ) : ChatCompletionsClient {
     private val json = Json { ignoreUnknownKeys = true }
     private val registerMutex = Mutex()
@@ -55,6 +59,18 @@ class StillMindProxyClient(
             return@withContext postChat(refreshed, messages, feature)
         }
         first
+    }
+
+    suspend fun fetchQuota(): StillMindQuota? = withContext(Dispatchers.IO) {
+        if (baseUrl.isBlank()) return@withContext null
+        val token = ensureToken() ?: return@withContext null
+        val first = getQuota(token)
+        if (first == QuotaFetch.InvalidToken) {
+            deviceStore.clearDeviceToken()
+            val refreshed = ensureToken() ?: return@withContext null
+            return@withContext (getQuota(refreshed) as? QuotaFetch.Ok)?.quota
+        }
+        (first as? QuotaFetch.Ok)?.quota
     }
 
     override suspend fun validateKey(): AiCallResult = withContext(Dispatchers.IO) {
@@ -117,6 +133,7 @@ class StillMindProxyClient(
         return runCatching {
             httpClient.newCall(builder.build()).execute().use { response ->
                 val body = response.body?.string().orEmpty()
+                rememberQuota(response.headers)
                 if (!response.isSuccessful) {
                     val code = parseErrorCode(body) ?: "http_${response.code}"
                     return@use AiCallResult.Failure(
@@ -144,6 +161,46 @@ class StillMindProxyClient(
         return runCatching {
             json.decodeFromString(ProxyErrorEnvelope.serializer(), raw).error?.code
         }.getOrNull()
+    }
+
+    private fun getQuota(token: String): QuotaFetch {
+        val builder = Request.Builder()
+            .url(join(baseUrl, "/v1/quota"))
+            .addHeader("Authorization", "Bearer $token")
+            .get()
+        addClientId(builder)
+        return runCatching {
+            httpClient.newCall(builder.build()).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                rememberQuota(response.headers, body)
+                when {
+                    response.code == 401 && parseErrorCode(body) == AiErrorCodes.INVALID_TOKEN ->
+                        QuotaFetch.InvalidToken
+                    !response.isSuccessful -> QuotaFetch.Failed
+                    else -> {
+                        val quota = StillMindQuotaParser.fromJson(body)
+                            ?: StillMindQuotaParser.fromHeaders(headerMap(response.headers))
+                        if (quota != null) QuotaFetch.Ok(quota) else QuotaFetch.Failed
+                    }
+                }
+            }
+        }.getOrDefault(QuotaFetch.Failed)
+    }
+
+    private fun rememberQuota(headers: Headers, body: String = "") {
+        val quota = StillMindQuotaParser.fromHeaders(headerMap(headers))
+            ?: StillMindQuotaParser.fromJson(body)
+            ?: return
+        onQuota(quota)
+    }
+
+    private fun headerMap(headers: Headers): Map<String, String> =
+        headers.names().associateWith { name -> headers[name].orEmpty() }
+
+    private sealed class QuotaFetch {
+        data class Ok(val quota: StillMindQuota) : QuotaFetch()
+        data object InvalidToken : QuotaFetch()
+        data object Failed : QuotaFetch()
     }
 
     companion object {

@@ -3,7 +3,7 @@ import secrets
 import time
 from typing import Any
 
-from fastapi import FastAPI, Header, Request
+from fastapi import FastAPI, Header, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
@@ -12,6 +12,7 @@ from app.db import Database
 from app.errors import error_response
 from app.limits import LimitGuard, estimate_tokens, sha256_hex, usd_for
 from app.openai_client import ChatCompleter, OpenAIClient
+from app.quota import headers_for, snapshot as quota_snapshot_for
 
 
 ALLOWED_ROLES = {"system", "user", "assistant"}
@@ -143,9 +144,41 @@ def create_app(
         )
         return {"device_token": token}
 
+    def authenticate_device(
+        authorization: str | None,
+        x_stillmind_client_id: str | None,
+    ) -> tuple[str, int] | JSONResponse:
+        denied = check_client_id(x_stillmind_client_id)
+        if denied:
+            return denied
+        token = extract_bearer(authorization)
+        if not token:
+            return error_response(401, "invalid_token")
+        token_hash = sha256_hex(token)
+        device_id = db.find_device_id(token_hash)
+        if device_id is None:
+            return error_response(401, "invalid_token")
+        return token_hash, device_id
+
+    @app.get("/v1/quota")
+    async def quota(
+        response: Response,
+        authorization: str | None = Header(default=None),
+        x_stillmind_client_id: str | None = Header(default=None),
+    ):
+        auth = authenticate_device(authorization, x_stillmind_client_id)
+        if isinstance(auth, JSONResponse):
+            return auth
+        _, device_id = auth
+        payload = quota_snapshot_for(settings, db, device_id)
+        for key, value in headers_for(payload).items():
+            response.headers[key] = value
+        return payload
+
     @app.post("/v1/chat")
     async def chat(
         request: Request,
+        response: Response,
         body: ChatRequest,
         authorization: str | None = Header(default=None),
         x_stillmind_client_id: str | None = Header(default=None),
@@ -213,7 +246,8 @@ def create_app(
         blocked = limits.check_device_and_budget(device_id, estimated)
         if blocked:
             finish(blocked, 429, device_hash=token_hash)
-            return error_response(429, blocked)
+            quota_headers = headers_for(quota_snapshot_for(settings, db, device_id))
+            return error_response(429, blocked, headers=quota_headers)
 
         db.reserve_request(device_id)
         try:
@@ -238,6 +272,9 @@ def create_app(
         cost = usd_for(settings, prompt_tokens, completion_tokens)
         db.add_usage(device_id, prompt_tokens, completion_tokens, cost)
         finish("ok", 200, prompt_tokens, completion_tokens, token_hash)
+        quota_payload = quota_snapshot_for(settings, db, device_id)
+        for key, value in headers_for(quota_payload).items():
+            response.headers[key] = value
         return {
             "id": upstream.get("id") or f"stillmind-{hashlib.sha256(content.encode()).hexdigest()[:12]}",
             "choices": [

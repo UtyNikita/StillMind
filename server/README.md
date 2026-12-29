@@ -8,7 +8,16 @@ The app talks to this proxy. The proxy holds `OPENAI_API_KEY` in `/opt/stillmind
 
 - `GET /health` — liveness
 - `POST /v1/register` — anonymous per-install registration; returns a device token (stored hashed)
+- `GET /v1/quota` — remaining daily AI requests for the authenticated device; does not consume quota
 - `POST /v1/chat` — `{ "messages": [...], "feature": "coach" }` with `Authorization: Bearer <device_token>`
+
+Successful `/v1/chat` responses, daily-limit errors, and `/v1/quota` include:
+
+- `X-StillMind-Remaining` — requests left today
+- `X-StillMind-Limit` — daily request cap
+- `X-StillMind-Reset` — ISO-8601 time when the daily counters reset
+
+`GET /v1/quota` also returns JSON `{ "remaining", "limit", "used", "reset" }`. Older clients can ignore the new headers and endpoint.
 
 The server always uses `gpt-4o-mini`, a fixed temperature, and a `max_tokens` cap. Client-supplied model, temperature, or max tokens are ignored.
 

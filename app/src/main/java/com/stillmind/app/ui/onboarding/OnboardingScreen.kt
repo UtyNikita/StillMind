@@ -40,6 +40,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stillmind.app.BuildConfig
 import com.stillmind.app.R
 import com.stillmind.app.domain.AppLanguage
 import com.stillmind.app.ui.components.AppPickerDialog
@@ -121,7 +122,13 @@ fun OnboardingScreen(
                 )
                 OnboardingPage.FEATURE_AI -> ExplainPage(
                     title = stringResource(R.string.onboarding_ai_title),
-                    body = stringResource(R.string.onboarding_ai_body),
+                    body = stringResource(
+                        if (BuildConfig.STILLMIND_PROXY_URL.isBlank()) {
+                            R.string.onboarding_ai_body_no_server
+                        } else {
+                            R.string.onboarding_ai_body
+                        },
+                    ),
                 )
                 OnboardingPage.LANGUAGE -> LanguagePage(state.language) { language ->
                     viewModel.setLanguage(language)

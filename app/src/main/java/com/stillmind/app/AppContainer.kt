@@ -3,6 +3,7 @@ package com.stillmind.app
 import android.content.Context
 import com.stillmind.app.BuildConfig
 import com.stillmind.app.data.local.StillMindDatabase
+import com.stillmind.app.data.prefs.AiQuotaStore
 import com.stillmind.app.data.prefs.OnboardingStore
 import com.stillmind.app.data.prefs.PrefsCoachChatStorage
 import com.stillmind.app.data.prefs.PrefsDailyBehaviorHistoryStorage
@@ -33,6 +34,7 @@ import com.stillmind.app.data.remote.StillMindProxyClient
 import com.stillmind.app.data.remote.UserKeyAiEndpointProvider
 import com.stillmind.app.domain.AiSource
 import com.stillmind.app.domain.AiSourceResolver
+import com.stillmind.app.domain.StillMindQuota
 import com.stillmind.app.data.repository.StillMindRepository
 import com.stillmind.app.util.UsageStatsReader
 import com.stillmind.app.worker.CoachCheckInScheduler
@@ -79,16 +81,19 @@ class AppContainer(context: Context) {
     val leisurePlanRepository = LeisurePlanRepository(PrefsLeisurePlanStorage(appContext))
     val apiKeyStore = SecureApiKeyStore(appContext)
     val deviceStore = SecureDeviceStore(appContext)
+    val quotaStore = AiQuotaStore(appContext)
     val proxyUrl: String = BuildConfig.STILLMIND_PROXY_URL.trim()
     val aiEndpointProvider = UserKeyAiEndpointProvider(apiKeyStore)
     private val userKeyClient: ChatCompletionsClient = OpenAiClient(aiEndpointProvider)
-    private val proxyClient: ChatCompletionsClient? = proxyUrl.takeIf { it.isNotBlank() }?.let { url ->
+    private val stillMindProxyClient: StillMindProxyClient? = proxyUrl.takeIf { it.isNotBlank() }?.let { url ->
         StillMindProxyClient(
             baseUrl = url,
             deviceStore = deviceStore,
             appClientId = BuildConfig.STILLMIND_APP_CLIENT_ID.trim(),
+            onQuota = quotaStore::save,
         )
     }
+    private val proxyClient: ChatCompletionsClient? = stillMindProxyClient
     val routingAiClient = RoutingChatCompletionsClient(
         apiKeyStore = apiKeyStore,
         userKeyClient = userKeyClient,
@@ -98,6 +103,13 @@ class AppContainer(context: Context) {
     val openAiClient: ChatCompletionsClient = routingAiClient
 
     fun aiSource(): AiSource = AiSourceResolver.resolve(apiKeyStore.getApiKey(), proxyUrl)
+
+    fun cachedAiQuota(): StillMindQuota? = quotaStore.snapshot()
+
+    suspend fun refreshAiQuota(): StillMindQuota? {
+        if (aiSource() != AiSource.STILLMIND_SERVER) return cachedAiQuota()
+        return stillMindProxyClient?.fetchQuota() ?: cachedAiQuota()
+    }
 
     fun hasAiAccess(): Boolean = aiSource() != AiSource.OFFLINE
 

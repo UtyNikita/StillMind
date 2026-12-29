@@ -16,7 +16,12 @@ ERROR_MESSAGES = {
 }
 
 
-def error_response(status_code: int, code: str, extra: dict | None = None) -> JSONResponse:
+def error_response(
+    status_code: int,
+    code: str,
+    extra: dict | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
     payload = {
         "error": {
             "code": code,
@@ -25,4 +30,4 @@ def error_response(status_code: int, code: str, extra: dict | None = None) -> JS
     }
     if extra:
         payload["error"].update(extra)
-    return JSONResponse(status_code=status_code, content=payload)
+    return JSONResponse(status_code=status_code, content=payload, headers=headers)
