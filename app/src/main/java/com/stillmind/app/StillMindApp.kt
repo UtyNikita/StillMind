@@ -30,6 +30,7 @@ class StillMindApp : Application() {
             container.reminderScheduler.rescheduleAll()
             container.digestScheduler.reschedule()
             container.weeklyPlanScheduler.reschedule()
+            container.coachCheckInScheduler.reschedule()
             StillMindWidgetUpdater.requestUpdate(this@StillMindApp)
         }
     }

@@ -58,7 +58,10 @@ import com.stillmind.app.ui.components.TimeRow
 import com.stillmind.app.ui.notifications.TimePickerDialog
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    onShowIntroduction: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -169,6 +172,28 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             state.message?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(it, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+
+        QuietCard {
+            Text(stringResource(R.string.settings_coach_section), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.settings_coach_checkin))
+                Switch(checked = state.coachCheckIn.enabled, onCheckedChange = viewModel::setCoachCheckInEnabled)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.settings_coach_checkin_hint),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = onShowIntroduction, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.settings_show_introduction))
             }
         }
 

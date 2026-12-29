@@ -67,6 +67,7 @@ fun MindfulnessPauseScreen(
     onShuffleSuggestion: () -> Unit,
     onDoThisInstead: () -> Unit,
     onLogTrigger: (RelapseTrigger) -> Unit = {},
+    onTalkToCoach: () -> Unit = {},
 ) {
     BackHandler(onBack = onClose)
     var remaining by remember(pauseDurationSeconds, appLabel, attemptNumber) {
@@ -256,6 +257,12 @@ fun MindfulnessPauseScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.pause_close))
+            }
+            OutlinedButton(
+                onClick = onTalkToCoach,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.pause_talk_to_coach))
             }
             OutlinedButton(
                 onClick = { onOpenForMinutes(MindfulnessPauseLogic.ALLOW_SHORT_MINUTES) },

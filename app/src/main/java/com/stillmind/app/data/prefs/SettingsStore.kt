@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.stillmind.app.domain.CoachCheckInSettings
 import com.stillmind.app.domain.DigestSettings
 import com.stillmind.app.domain.FilterSettings
 import com.stillmind.app.domain.QuietHoursCodec
@@ -38,6 +39,9 @@ class SettingsStore(private val context: Context) {
     private val quietHoursEnabled = booleanPreferencesKey("quiet_hours_enabled")
     private val quietHoursAllowWhitelisted = booleanPreferencesKey("quiet_hours_allow_whitelisted")
     private val quietHoursWindows = stringPreferencesKey("quiet_hours_windows")
+    private val coachCheckInEnabled = booleanPreferencesKey("coach_checkin_enabled")
+    private val coachCheckInHour = intPreferencesKey("coach_checkin_hour")
+    private val coachCheckInMinute = intPreferencesKey("coach_checkin_minute")
 
     val filterSettings: Flow<FilterSettings> = context.settingsDataStore.data.map { prefs ->
         FilterSettings(
@@ -77,6 +81,14 @@ class SettingsStore(private val context: Context) {
         )
     }
 
+    val coachCheckInSettings: Flow<CoachCheckInSettings> = context.settingsDataStore.data.map { prefs ->
+        CoachCheckInSettings(
+            enabled = prefs[coachCheckInEnabled] ?: false,
+            hour = prefs[coachCheckInHour] ?: 20,
+            minute = prefs[coachCheckInMinute] ?: 30,
+        )
+    }
+
     suspend fun currentFilter(): FilterSettings = filterSettings.first()
 
     suspend fun currentReminders(): ReminderSettings = reminderSettings.first()
@@ -84,6 +96,8 @@ class SettingsStore(private val context: Context) {
     suspend fun currentDigest(): DigestSettings = digestSettings.first()
 
     suspend fun currentQuietHours(): QuietHoursSettings = quietHoursSettings.first()
+
+    suspend fun currentCoachCheckIn(): CoachCheckInSettings = coachCheckInSettings.first()
 
     suspend fun setFilterEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[filterEnabled] = enabled }
@@ -149,6 +163,17 @@ class SettingsStore(private val context: Context) {
     suspend fun setQuietHoursWindows(windows: List<QuietHoursWindow>) {
         context.settingsDataStore.edit {
             it[quietHoursWindows] = QuietHoursCodec.encode(windows.map(QuietHoursLogic::sanitizeWindow))
+        }
+    }
+
+    suspend fun setCoachCheckInEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[coachCheckInEnabled] = enabled }
+    }
+
+    suspend fun setCoachCheckInTime(hour: Int, minute: Int) {
+        context.settingsDataStore.edit {
+            it[coachCheckInHour] = hour.coerceIn(0, 23)
+            it[coachCheckInMinute] = minute.coerceIn(0, 59)
         }
     }
 }

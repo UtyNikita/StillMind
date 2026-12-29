@@ -78,6 +78,7 @@ class MindfulnessPauseActivity : AppCompatActivity() {
                     onShuffleSuggestion = ::shuffleSuggestion,
                     onDoThisInstead = ::doThisInstead,
                     onLogTrigger = ::logTrigger,
+                    onTalkToCoach = ::talkToCoach,
                 )
             }
         }
@@ -163,6 +164,14 @@ class MindfulnessPauseActivity : AppCompatActivity() {
         switchedToSuggestion = true
         StillMindWidgetUpdater.requestUpdate(this)
         closeToHome()
+    }
+
+    private fun talkToCoach() {
+        if (sessionResolved) return
+        sessionResolved = true
+        pauseManager().recordPrevented()
+        startActivity(com.stillmind.app.MainActivity.coachIntent(this))
+        finish()
     }
 
     private fun closeToHome() {

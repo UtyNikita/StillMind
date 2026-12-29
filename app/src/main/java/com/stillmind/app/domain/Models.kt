@@ -55,6 +55,12 @@ data class FilterSettings(
     val noisyPackages: Set<String> = emptySet(),
 )
 
+data class CoachCheckInSettings(
+    val enabled: Boolean = false,
+    val hour: Int = 20,
+    val minute: Int = 30,
+)
+
 data class ReminderSettings(
     val enabled: Boolean = true,
     val morningHour: Int = 8,
