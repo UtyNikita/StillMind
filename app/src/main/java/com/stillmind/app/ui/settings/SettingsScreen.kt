@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stillmind.app.BuildConfig
 import com.stillmind.app.R
+import com.stillmind.app.domain.AiSource
 import com.stillmind.app.domain.AppLanguage
 import com.stillmind.app.ui.components.QuietCard
 import com.stillmind.app.ui.components.ScreenHeader
@@ -114,14 +115,26 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.settings_ai_source, aiSourceLabel(state.aiSource)),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
             ApiKeyStatus(
                 hasApiKey = state.hasApiKey,
                 mask = state.apiKeyMask,
+                aiSource = state.aiSource,
             )
-            if (!state.hasApiKey) {
+            if (state.aiSource == AiSource.OFFLINE) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.settings_demo_mode),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (state.aiSource == AiSource.STILLMIND_SERVER) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.settings_ai_server_hint),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -162,7 +175,17 @@ fun SettingsScreen(
                 onClick = viewModel::checkApiKey,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !state.checkingKey,
-            ) { Text(stringResource(R.string.settings_api_check)) }
+            ) {
+                Text(
+                    stringResource(
+                        if (state.aiSource == AiSource.STILLMIND_SERVER) {
+                            R.string.settings_ai_check_server
+                        } else {
+                            R.string.settings_api_check
+                        },
+                    ),
+                )
+            }
             if (state.hasApiKey) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = viewModel::clearApiKey, modifier = Modifier.fillMaxWidth()) {
@@ -343,13 +366,22 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun ApiKeyStatus(hasApiKey: Boolean, mask: String?) {
-    val background = if (hasApiKey) {
+private fun aiSourceLabel(source: AiSource): String = stringResource(
+    when (source) {
+        AiSource.STILLMIND_SERVER -> R.string.settings_ai_source_server
+        AiSource.USER_KEY -> R.string.settings_ai_source_key
+        AiSource.OFFLINE -> R.string.settings_ai_source_offline
+    },
+)
+
+@Composable
+private fun ApiKeyStatus(hasApiKey: Boolean, mask: String?, aiSource: AiSource) {
+    val background = if (hasApiKey || aiSource == AiSource.STILLMIND_SERVER) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
         MaterialTheme.colorScheme.surfaceVariant
     }
-    val titleColor = if (hasApiKey) {
+    val titleColor = if (hasApiKey || aiSource == AiSource.STILLMIND_SERVER) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
@@ -362,7 +394,11 @@ private fun ApiKeyStatus(hasApiKey: Boolean, mask: String?) {
     ) {
         Text(
             text = stringResource(
-                if (hasApiKey) R.string.settings_api_status_saved else R.string.settings_api_status_missing,
+                when {
+                    hasApiKey -> R.string.settings_api_status_saved
+                    aiSource == AiSource.STILLMIND_SERVER -> R.string.settings_api_status_server
+                    else -> R.string.settings_api_status_missing
+                },
             ),
             style = MaterialTheme.typography.titleSmall,
             color = titleColor,

@@ -1,6 +1,7 @@
 package com.stillmind.app
 
 import android.content.Context
+import com.stillmind.app.BuildConfig
 import com.stillmind.app.data.local.StillMindDatabase
 import com.stillmind.app.data.prefs.OnboardingStore
 import com.stillmind.app.data.prefs.PrefsCoachChatStorage
@@ -13,6 +14,7 @@ import com.stillmind.app.data.prefs.PrefsScreenTimeHistoryStorage
 import com.stillmind.app.data.prefs.PrefsTriggerLogStorage
 import com.stillmind.app.data.prefs.PrefsWeeklyReportStorage
 import com.stillmind.app.data.prefs.SecureApiKeyStore
+import com.stillmind.app.data.prefs.SecureDeviceStore
 import com.stillmind.app.data.prefs.SettingsStore
 import com.stillmind.app.domain.CoachChatRepository
 import com.stillmind.app.domain.DailyBehaviorHistoryRepository
@@ -26,7 +28,11 @@ import com.stillmind.app.domain.WeeklyReportRepository
 import com.stillmind.app.data.remote.ChatCompletionsClient
 import com.stillmind.app.data.remote.GithubReleasesClient
 import com.stillmind.app.data.remote.OpenAiClient
+import com.stillmind.app.data.remote.RoutingChatCompletionsClient
+import com.stillmind.app.data.remote.StillMindProxyClient
 import com.stillmind.app.data.remote.UserKeyAiEndpointProvider
+import com.stillmind.app.domain.AiSource
+import com.stillmind.app.domain.AiSourceResolver
 import com.stillmind.app.data.repository.StillMindRepository
 import com.stillmind.app.util.UsageStatsReader
 import com.stillmind.app.worker.CoachCheckInScheduler
@@ -72,8 +78,31 @@ class AppContainer(context: Context) {
     val weeklyReportRepository = WeeklyReportRepository(PrefsWeeklyReportStorage(appContext))
     val leisurePlanRepository = LeisurePlanRepository(PrefsLeisurePlanStorage(appContext))
     val apiKeyStore = SecureApiKeyStore(appContext)
+    val deviceStore = SecureDeviceStore(appContext)
+    val proxyUrl: String = BuildConfig.STILLMIND_PROXY_URL.trim()
     val aiEndpointProvider = UserKeyAiEndpointProvider(apiKeyStore)
-    val openAiClient: ChatCompletionsClient = OpenAiClient(aiEndpointProvider)
+    private val userKeyClient: ChatCompletionsClient = OpenAiClient(aiEndpointProvider)
+    private val proxyClient: ChatCompletionsClient? = proxyUrl.takeIf { it.isNotBlank() }?.let { url ->
+        StillMindProxyClient(
+            baseUrl = url,
+            deviceStore = deviceStore,
+            appClientId = BuildConfig.STILLMIND_APP_CLIENT_ID.trim(),
+        )
+    }
+    val routingAiClient = RoutingChatCompletionsClient(
+        apiKeyStore = apiKeyStore,
+        userKeyClient = userKeyClient,
+        proxyClient = proxyClient,
+        proxyUrl = proxyUrl,
+    )
+    val openAiClient: ChatCompletionsClient = routingAiClient
+
+    fun aiSource(): AiSource = AiSourceResolver.resolve(apiKeyStore.getApiKey(), proxyUrl)
+
+    fun hasAiAccess(): Boolean = aiSource() != AiSource.OFFLINE
+
+    fun shouldUseAiFallback(): Boolean = !hasAiAccess()
+
     val githubReleasesClient = GithubReleasesClient()
     val usageStatsReader = UsageStatsReader(appContext)
     val coachChatRepository = CoachChatRepository(PrefsCoachChatStorage(appContext))

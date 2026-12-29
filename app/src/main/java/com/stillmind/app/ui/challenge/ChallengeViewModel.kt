@@ -161,7 +161,7 @@ class ChallengeViewModel(
                 templateWithActivity = AppLocale.wrap(context).getString(R.string.pause_fallback_with_activity),
                 activities = config?.offlineActivities.orEmpty(),
             )
-            if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
+            if (container.shouldUseAiFallback()) {
                 extra.value = extra.value.copy(
                     pauseLoading = false,
                     pauseText = fallback,
@@ -173,6 +173,7 @@ class ChallengeViewModel(
             val dayLabel = uiState.value.snapshot.currentDay.takeIf { it > 0 }?.toString() ?: none
             val result = container.openAiClient.complete(
                 systemPrompt = AppLocale.wrap(context).getString(R.string.ai_system_pause),
+                feature = "pause",
                 userPrompt = AppLocale.wrap(context).getString(
                     R.string.ai_user_pause,
                     config?.rules?.joinToString().orEmpty().ifBlank { none },
@@ -333,7 +334,7 @@ class ChallengeViewModel(
                 rule.copy(serviceName = displayServiceName(context, rule.serviceName))
             }
             val fallback = ReintroductionProtocolLogic.ruleCheckFallback(rules, ruleCheckLabels(context))
-            if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
+            if (container.shouldUseAiFallback()) {
                 extra.value = extra.value.copy(
                     ruleCheckLoading = false,
                     ruleCheckText = fallback,
@@ -344,6 +345,7 @@ class ChallengeViewModel(
             val none = AppLocale.wrap(context).getString(R.string.ai_none)
             val result = container.openAiClient.complete(
                 systemPrompt = AppLocale.wrap(context).getString(R.string.ai_system_reintro_check),
+                feature = "reintro",
                 userPrompt = AppLocale.wrap(context).getString(
                     R.string.ai_user_reintro_check,
                     ReintroductionProtocolLogic.formatRulesForPrompt(rules).ifBlank { none },

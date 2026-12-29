@@ -1,0 +1,22 @@
+services:
+  stillmind-proxy:
+    build: .
+    container_name: stillmind-proxy
+    restart: always
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data
+    ports:
+      - "127.0.0.1:8787:8787"
+    networks:
+      - stillmind-internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  stillmind-internal:
+    name: stillmind-internal

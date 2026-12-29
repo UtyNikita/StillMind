@@ -6,11 +6,16 @@ data class ChatTurn(
 )
 
 interface ChatCompletionsClient {
-    suspend fun complete(systemPrompt: String, userPrompt: String): AiCallResult
+    suspend fun complete(
+        systemPrompt: String,
+        userPrompt: String,
+        feature: String = "general",
+    ): AiCallResult
 
     suspend fun completeChat(
         messages: List<ChatTurn>,
         temperature: Double = 0.4,
+        feature: String = "general",
     ): AiCallResult
 
     suspend fun validateKey(): AiCallResult

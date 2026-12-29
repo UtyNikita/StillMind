@@ -1,0 +1,8 @@
+# Standalone Caddy for hosts where ports 80/443 are free.
+# Replace stillmind.example.com with your real hostname.
+# Point a DNS A record at this server before starting Caddy.
+
+stillmind.example.com {
+	encode gzip
+	reverse_proxy stillmind-proxy:8787
+}

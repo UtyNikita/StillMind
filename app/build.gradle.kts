@@ -6,6 +6,20 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+fun gradleOrEnv(propertyName: String, envName: String): String {
+    val fromProperty = (findProperty(propertyName) as String?)?.trim().orEmpty()
+    if (fromProperty.isNotEmpty()) return fromProperty
+    return System.getenv(envName)?.trim().orEmpty()
+}
+
+fun buildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+val stillmindProxyUrl = gradleOrEnv("stillmindProxyUrl", "STILLMIND_PROXY_URL")
+    .ifBlank { gradleOrEnv("STILLMIND_PROXY_URL", "STILLMIND_PROXY_URL") }
+val stillmindAppClientId = gradleOrEnv("stillmindAppClientId", "STILLMIND_APP_CLIENT_ID")
+    .ifBlank { gradleOrEnv("STILLMIND_APP_CLIENT_ID", "STILLMIND_APP_CLIENT_ID") }
+
 val buildNumber: Int = run {
     val raw = (findProperty("buildNumber") as String?)
         ?.trim()
@@ -52,6 +66,8 @@ android {
         versionName = "1.0.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("en", "ru", "de")
+        buildConfigField("String", "STILLMIND_PROXY_URL", buildConfigString(stillmindProxyUrl))
+        buildConfigField("String", "STILLMIND_APP_CLIENT_ID", buildConfigString(stillmindAppClientId))
     }
 
     signingConfigs {

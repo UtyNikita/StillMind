@@ -5,6 +5,9 @@ object AiFallback {
 
     fun shouldUseDemo(apiKey: String?): Boolean = !hasUsableKey(apiKey)
 
+    fun shouldUseDemo(apiKey: String?, proxyUrl: String?): Boolean =
+        !AiSourceResolver.hasRemoteAi(apiKey, proxyUrl)
+
     fun pauseText(template: String, templateWithActivity: String, activities: List<String>): String {
         val first = activities.firstOrNull { it.isNotBlank() }
         return if (first.isNullOrBlank()) template else templateWithActivity.format(first)

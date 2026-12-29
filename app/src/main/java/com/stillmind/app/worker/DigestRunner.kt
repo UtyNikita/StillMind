@@ -24,9 +24,9 @@ class DigestRunner(
         val compiled = DigestCompiler.compile(
             items = items,
             copy = strings,
-            hasApiKey = container.apiKeyStore.hasApiKey(),
+            hasApiKey = container.hasAiAccess(),
             complete = { systemPrompt, userPrompt ->
-                when (val result = container.openAiClient.complete(systemPrompt, userPrompt)) {
+                when (val result = container.openAiClient.complete(systemPrompt, userPrompt, feature = "digest")) {
                     is AiCallResult.Success -> result.text
                     else -> null
                 }

@@ -20,3 +20,9 @@ bin/
 gen/
 out/
 .kotlin/
+server/.env
+server/data/
+server/.venv/
+server/**/__pycache__/
+server/.pytest_cache/
+

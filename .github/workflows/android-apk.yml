@@ -63,10 +63,15 @@ jobs:
           SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          STILLMIND_PROXY_URL: ${{ vars.STILLMIND_PROXY_URL || secrets.STILLMIND_PROXY_URL }}
+          STILLMIND_APP_CLIENT_ID: ${{ vars.STILLMIND_APP_CLIENT_ID || secrets.STILLMIND_APP_CLIENT_ID }}
         run: ./gradlew assembleRelease -PbuildNumber=${{ github.run_number }} --stacktrace
 
       - name: Assemble debug APK
         if: steps.signing.outputs.enabled != 'true'
+        env:
+          STILLMIND_PROXY_URL: ${{ vars.STILLMIND_PROXY_URL || secrets.STILLMIND_PROXY_URL }}
+          STILLMIND_APP_CLIENT_ID: ${{ vars.STILLMIND_APP_CLIENT_ID || secrets.STILLMIND_APP_CLIENT_ID }}
         run: ./gradlew assembleDebug -PbuildNumber=${{ github.run_number }} --stacktrace
 
       - name: Rename numbered APK

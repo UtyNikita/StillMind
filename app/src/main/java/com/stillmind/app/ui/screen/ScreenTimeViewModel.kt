@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.stillmind.app.AppContainer
 import com.stillmind.app.R
 import com.stillmind.app.data.remote.AiCallResult
-import com.stillmind.app.domain.AiFallback
 import com.stillmind.app.domain.AppUsage
 import com.stillmind.app.domain.DailyScreenTimePoint
 import com.stillmind.app.domain.EveningReviewCopy
@@ -202,7 +201,7 @@ class ScreenTimeViewModel(
                     noneLabel = AppLocale.wrap(context).getString(R.string.ai_none),
                 ),
             )
-            if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
+            if (container.shouldUseAiFallback()) {
                 _uiState.value = _uiState.value.copy(
                     reviewLoading = false,
                     reviewText = fallback,
@@ -218,6 +217,7 @@ class ScreenTimeViewModel(
                 .ifBlank { none }
             val result = container.openAiClient.complete(
                 systemPrompt = AppLocale.wrap(context).getString(R.string.ai_system_review),
+                feature = "review",
                 userPrompt = EveningReviewCopy.userPrompt(
                     basePrompt = AppLocale.wrap(context).getString(
                         R.string.ai_user_review,
@@ -248,12 +248,13 @@ class ScreenTimeViewModel(
             snapshotBehaviorToday()
             val facts = weeklyFacts()
             val fallback = WeeklyReportCopy.fallback(facts, weeklyTemplates())
-            if (AiFallback.shouldUseDemo(container.apiKeyStore.getApiKey())) {
+            if (container.shouldUseAiFallback()) {
                 persistWeeklyReport(fallback, fromAi = false)
                 return@launch
             }
             val result = container.openAiClient.complete(
                 systemPrompt = AppLocale.wrap(context).getString(R.string.ai_system_weekly),
+                feature = "weekly",
                 userPrompt = WeeklyReportCopy.userPrompt(
                     template = AppLocale.wrap(context).getString(R.string.ai_user_weekly),
                     facts = facts,

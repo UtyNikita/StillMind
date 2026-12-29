@@ -1,0 +1,26 @@
+# Optional standalone HTTPS terminator. Use only when nothing else already
+# binds ports 80/443. On the current VPS those ports are likely taken by
+# deutsch-caddy, so prefer the snippet in stillmind.snippet.caddy instead.
+#
+#   docker compose -f docker-compose.yml -f caddy/docker-compose.caddy.yml up -d --build
+
+services:
+  stillmind-caddy:
+    image: caddy:2
+    container_name: stillmind-caddy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile.standalone:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - stillmind-internal
+    depends_on:
+      - stillmind-proxy
+
+volumes:
+  caddy_data:
+  caddy_config:
